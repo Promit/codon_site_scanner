@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Amino acid → DNA site scanner</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Amino acid → DNA site scanner</h1>
+    </header>
+    <div id="error-banner" class="error-banner" role="alert"></div>
+    <div class="toolbar">
+      <button type="button" class="primary" id="btn-palindrome">Palindrome scan</button>
+      <button type="button" class="primary" id="btn-recognition">Recognition site scan</button>
+      <label>
+        <input type="checkbox" id="dedupe-cb" checked />
+        Combine identical recognition sites
+      </label>
+      <button type="button" id="btn-clear">Clear</button>
+      <span id="neb-status">Loading NEB table…</span>
+    </div>
+    <main class="page-main">
+      <section class="panel panel-sequence">
+        <h2>Amino acid sequence (one letter per residue)</h2>
+        <textarea
+          id="sequence-input"
+          placeholder="Paste or type a sequence, e.g. MKFLVLLFNILCLFPVLAADNH…"
+          spellcheck="false"
+        ></textarea>
+      </section>
+      <section class="panel panel-results">
+        <p id="results-caption">
+          Results (run Palindrome scan or Recognition site scan)
+        </p>
+        <div class="results-save-wrap" id="results-save-wrap" hidden>
+          <button type="button" id="btn-save-html">Save HTML…</button>
+        </div>
+        <div id="results-frame-wrap">
+          <iframe
+            id="results-frame"
+            title="Scan results"
+            sandbox="allow-same-origin"
+          ></iframe>
+        </div>
+      </section>
+    </main>
+    <script src="neb_sites_data_embed.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
