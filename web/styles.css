@@ -151,6 +151,19 @@ header h1 {
   filter: brightness(1.05);
 }
 
+.toolbar button:disabled,
+.toolbar button.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+  filter: none;
+}
+
+.scan-progress {
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
 .toolbar label {
   display: flex;
   align-items: center;

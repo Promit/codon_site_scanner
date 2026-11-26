@@ -19,6 +19,8 @@
         Combine identical recognition sites
       </label>
       <button type="button" id="btn-clear">Clear</button>
+      <button type="button" id="btn-cancel" hidden>Cancel</button>
+      <span id="scan-progress" class="scan-progress" hidden></span>
       <span id="neb-status">Loading NEB table…</span>
     </div>
     <main class="page-main">
@@ -47,6 +49,7 @@
       </section>
     </main>
     <script src="neb_sites_data_embed.js"></script>
+    <script src="scanner-core.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
