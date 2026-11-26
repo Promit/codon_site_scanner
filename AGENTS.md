@@ -17,33 +17,54 @@ without changing the protein:
 Nothing here designs or emits a final DNA sequence. It answers "which sites are
 *reachable* here", one hit per (position, frame, matched bases, pattern).
 
-## Two implementations
+## The web app is the product
 
-| | Desktop | Web |
-|---|---|---|
-| Entry | `palindrome_scanner.py` (PyQt6) | `web/index.html` |
-| Scan logic | `neb_sites.py` + `palindrome_scanner.py` | `web/scanner-core.js` |
-| NEB table | `neb_sites_data.md` | `web/neb_sites_data.md` → `neb_sites_data_embed.js` |
+Work on `web/`. That is the maintained implementation.
 
-**The Python code is the semantic reference.** The web app must produce the same
-hits, in the same order, for the same input. When the two disagree, Python is
-right unless you have a specific reason to say otherwise.
+```
+web/index.html          page shell
+web/app.js              DOM wiring only — no scan logic
+web/scanner-core.js     all scan + HTML-rendering logic (no DOM)
+web/scanner-worker.js   runs scans off the main thread
+web/selftest.js         goldens, invariants, benchmarks
+web/neb_sites_data.md   NEB recognition table (source)
+web/tools/              CLI test runner, golden regeneration
+```
 
-They are *not* performance-equivalent: the web core was rewritten (commit
-`2f69b13`) and is roughly 60x faster on a typical protein. The Python version
-still uses the original brute-force algorithm. If you need the desktop app to be
-fast, port the approach described below — don't assume it is already there.
+Keep scan logic out of `app.js`. The split is what lets the worker and the test
+harness share one implementation.
+
+`app.js` keeps a synchronous main-thread fallback because Chrome refuses to
+construct a Worker on a `file://` origin. **Both paths must keep working** — the
+README promises `file://` support.
+
+## The Python desktop app is a deprecated prototype
+
+`palindrome_scanner.py` (PyQt6) and `neb_sites.py` are the original prototype.
+They are kept for history and still run, but they are **not maintained and not
+authoritative**.
+
+- Do not add features to them.
+- Do not port web changes back to them.
+- Do not treat a disagreement between them and the web app as a web bug.
+- Do not make anything in `web/` depend on them at runtime or in tests.
+
+They were the semantic reference during the web rewrite, and that history is why
+the current behaviour is what it is — see "Testing contract" below. That role is
+now finished.
+
+If a task genuinely needs the desktop app (reproducing an old result, archaeology
+on intended behaviour), say so explicitly rather than quietly reviving it. Note
+that its scan is also the original brute-force algorithm, roughly 60x slower than
+the web core on a typical protein.
 
 ## Running things
 
 ```sh
-# Desktop app
-.venv/bin/python palindrome_scanner.py
-
 # Web app (the NEB table is embedded, so file:// also works)
 cd web && python3 -m http.server 8000     # then open http://127.0.0.1:8000/
 
-# Self-test + benchmarks for the web core  <-- run this after any core change
+# Self-test + benchmarks  <-- run this after any change to scanner-core.js
 web/tools/run-selftest.sh
 web/tools/run-selftest.sh --no-bench
 ```
@@ -70,31 +91,18 @@ After editing `web/neb_sites_data.md`, regenerate the embed:
 cd web && python3 embed_neb.py
 ```
 
-## How the web code is laid out
-
-- `scanner-core.js` — all scan and HTML-rendering logic. **No DOM access.**
-  Loaded by the page, the worker, and the test harness. Call `init(markdown)`
-  once before scanning.
-- `scanner-worker.js` — runs scans off the main thread. Posts `ready`,
-  `progress`, `result`, `error`. Cancellation terminates the worker; there is no
-  cancel message.
-- `app.js` — DOM wiring only. Chrome refuses to construct a Worker on a
-  `file://` origin, so `app.js` keeps a synchronous main-thread fallback. **Both
-  paths must keep working** — the README promises `file://` support.
-- `selftest.js` — goldens, invariants, benchmarks. Also runs in the browser.
-
-Keep scan logic out of `app.js`. The split is what lets the worker and the
-harness share one implementation.
+That script and `web/tools/gen-goldens.py` are plain Python 3 utilities with no
+PyQt dependency — they are part of the web toolchain, not the deprecated app.
 
 ## The algorithm, and why it looks like it does
 
 For a pattern of length L, `codonWindowSize(L) = (L + 4) // 3` residues are
 needed so that 3W nucleotides span every reading frame. The naive approach
 enumerates every codon assignment for all W residues (up to 6^7 = 279,936 for
-the longest NEB pattern) and tests each against every pattern. That is what
-Python still does and what the web core used to do.
+the longest NEB pattern) and tests each against every pattern. That is what the
+prototype does and what the web core used to do.
 
-The web core now exploits three facts:
+The web core exploits three facts:
 
 1. **A pattern at frame f only covers a contiguous subrange of codon slots.**
    Slots outside it are unconstrained *and do not affect the output*, so they are
@@ -110,9 +118,9 @@ The web core now exploits three facts:
 
 Also: **the rendered base segments are just the matched substring partitioned at
 codon boundaries.** They never depend on which codon assignment produced the
-match. The original code re-derived a codon tuple per output row
-(`find_codon_w_tuple`) purely to split it again — pure redundancy. The JS render
-path no longer does this; Python still does.
+match. The prototype re-derives a codon tuple per output row
+(`find_codon_w_tuple`) purely to split it again — that was pure redundancy, and
+the web render path does not do it.
 
 ### Two invariants that are easy to break
 
@@ -129,10 +137,18 @@ Both are checked by the harness.
 
 ## Testing contract
 
-`web/selftest.js` has three layers:
+**`GOLDEN_CASES` in `web/selftest.js` is the source of truth for scan
+semantics.** It is a frozen snapshot: hit counts plus FNV-1a hashes of the three
+rendered HTML documents, for 14 sequences.
 
-1. **Goldens** — hit counts from the Python reference, plus FNV-1a hashes of the
-   three rendered HTML documents. These catch output drift down to the byte.
+Those numbers were originally taken from the PyQt prototype and verified against
+it by differential fuzzing (44 sequences, 14,217 hit tuples, exact match
+including row order) at commit `2f69b13`. That is where their authority comes
+from. The prototype is no longer consulted — the table stands on its own.
+
+The harness has three layers:
+
+1. **Goldens** — the frozen table above. Catches output drift down to the byte.
 2. **Invariants** — reference-free properties (hits match their pattern, hits are
    producible from real codons by brute force, ordering, dedupe, input handling).
    These run in the browser too.
@@ -140,21 +156,32 @@ Both are checked by the harness.
    L/R/S are 6-codon residues, M/W are 1-codon. An all-M/W sequence is ~100x
    cheaper than all-L/R/S at the same length.
 
-If you intentionally change scan semantics, regenerate the goldens:
+A golden failure means **either** you broke something **or** you changed
+behaviour on purpose. Those are not the same, and the harness cannot tell them
+apart — you must decide. To re-baseline after an intentional change:
 
 ```sh
-.venv/bin/python web/tools/gen-goldens.py   # paste output over GOLDEN_CASES
+python3 web/tools/gen-goldens.py        # recompute from the current JS core
 ```
 
-For a deeper check, do a differential fuzz: generate random sequences, dump full
-hit tuples from `neb_sites.scan_recognition_sites`, and compare against the JS
-core element by element. That is how the rewrite was validated (44 sequences,
-14,217 rows, exact match including order).
+Read the diff line by line before pasting it over `GOLDEN_CASES`. Re-baselining
+without reading the diff silently discards the only semantic contract this
+project has.
+
+While the prototype still runs, `--cross-check` re-runs the original comparison
+as a second opinion:
+
+```sh
+.venv/bin/python web/tools/gen-goldens.py --cross-check
+```
+
+Expect this to stop working eventually; it is a convenience, not a gate.
 
 ## Environment notes
 
 - No node. Use `jsc` (path above).
-- The venv is at `.venv/`; `requirements.txt` is just `PyQt6>=6.5.0`.
+- `.venv/` exists only for the deprecated PyQt app; `requirements.txt` is just
+  `PyQt6>=6.5.0`. The web toolchain needs plain `python3`.
 - Driving headless Chrome from here triggers macOS permission prompts for the
   user. Prefer `jsc` for logic, and ask before automating a browser.
 - Never `pkill -f "Google Chrome"` — it kills the user's real browser.
@@ -163,9 +190,9 @@ core element by element. That is how the rewrite was validated (44 sequences,
 
 ## Current state
 
-- Web core: fast, worker-backed, verified against Python.
-- Python core: correct, unoptimised, still re-derives codon tuples when
-  rendering.
+- Web core: fast, worker-backed, covered by the harness.
 - Rendering is now the dominant cost for very large result sets (a 2000-residue
   protein yields ~40k rows and ~0.8s of HTML string building). If that becomes a
   problem, the fix is incremental or virtualised rendering, not more scan work.
+- A developer tab exposing the self-test in the UI is sketched but not built;
+  `?selftest` and `runSelfTest()` are the starting points.

@@ -1,5 +1,17 @@
 #!/usr/bin/env python3
 """
+DEPRECATED PROTOTYPE — not maintained. Use the web app in web/ instead.
+
+This PyQt desktop app was the original implementation and served as the
+semantic reference while web/scanner-core.js was written. It still runs, and is
+kept for history, but it is no longer authoritative: the frozen contract for
+scan behaviour is GOLDEN_CASES in web/selftest.js. Do not add features here, do
+not port web changes back, and do not treat a disagreement with the web app as
+a web bug. See AGENTS.md.
+
+Its scan also uses the original brute-force algorithm, roughly 60x slower than
+the web core on a typical protein.
+
 Scan amino acid sequences for potential 6-bp DNA palindromes: for each run of
 three consecutive residues, enumerate codon triples and test every 6-nt window
 that fits inside the 9 nt (offsets 0–2), so palindromes that straddle codon

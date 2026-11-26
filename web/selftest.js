@@ -7,9 +7,9 @@
  *   - future:  a developer tab in the UI (see formatReport / report objects)
  *
  * Three layers of checking:
- *   1. GOLDEN_CASES  — hit counts and a hash of the rendered HTML, pinned to
- *      the PyQt reference (../palindrome_scanner.py, ../neb_sites.py).
- *      Regenerate with tools/gen-goldens.py after an intentional change.
+ *   1. GOLDEN_CASES  — hit counts and a hash of the rendered HTML. This is the
+ *      frozen contract for scan semantics. Regenerate with tools/gen-goldens.py
+ *      ONLY after an intentional change, and read the diff before pasting it.
  *   2. invariants    — properties that must hold for any input, checked
  *      against freshly computed results. No reference implementation needed,
  *      so these keep working in the browser.
@@ -23,7 +23,13 @@
   if (!Core) throw new Error("selftest.js requires scanner-core.js to load first");
 
   // -------------------------------------------------------------------
-  // Golden expectations (source of truth: the PyQt reference)
+  // Golden expectations — the source of truth for scan semantics.
+  //
+  // Originally derived from the PyQt prototype and verified against it by
+  // differential fuzzing (44 sequences, 14,217 hit tuples, exact match
+  // including row order). That prototype is now deprecated; this table stands
+  // on its own. A failure here means you either broke something or changed
+  // behaviour deliberately — decide which before re-baselining.
   // -------------------------------------------------------------------
 
   // seq -> counts and FNV-1a 32-bit hashes of the three rendered documents.

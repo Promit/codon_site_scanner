@@ -6,10 +6,13 @@
  *   - scanner-worker.js (off-main-thread scanning)
  *   - selftest.js (correctness + benchmark harness)
  *
- * Must stay behaviourally identical to the PyQt reference in
- * ../palindrome_scanner.py and ../neb_sites.py. selftest.js locks both the
- * hit counts and a hash of the rendered HTML against that reference; run it
- * (see tools/run-selftest.sh) after any change in here.
+ * This is the maintained scan implementation. GOLDEN_CASES in selftest.js is
+ * the frozen contract for its behaviour, locking both hit counts and a hash of
+ * the rendered HTML; run tools/run-selftest.sh after any change in here.
+ *
+ * (The PyQt app at ../palindrome_scanner.py is a deprecated prototype. It was
+ * the reference during this rewrite, which is why the goldens say what they
+ * say, but it is no longer authoritative — see AGENTS.md.)
  */
 (function (root) {
   "use strict";
