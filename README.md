@@ -1,4 +1,4 @@
-# Palindrome
+# Codon Site Scanner
 
 Find the DNA features hiding in a protein sequence.
 
@@ -31,7 +31,8 @@ This tool enumerates what that freedom buys you at every position:
 ## Quick start
 
 ```sh
-git clone <your-repo-url> && cd Palindrome
+git clone https://github.com/Promit/codon_site_scanner.git
+cd codon_site_scanner
 open web/index.html          # macOS; or just double-click the file
 ```
 
