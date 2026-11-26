@@ -40,7 +40,8 @@ README promises `file://` support.
 
 ## The Python desktop app is a deprecated prototype
 
-`palindrome_scanner.py` (PyQt6) and `neb_sites.py` are the original prototype.
+`legacy/palindrome_scanner.py` (PyQt6) and `legacy/neb_sites.py` are the
+original prototype.
 They are kept for history and still run, but they are **not maintained and not
 authoritative**.
 
@@ -180,8 +181,9 @@ Expect this to stop working eventually; it is a convenience, not a gate.
 ## Environment notes
 
 - No node. Use `jsc` (path above).
-- `.venv/` exists only for the deprecated PyQt app; `requirements.txt` is just
-  `PyQt6>=6.5.0`. The web toolchain needs plain `python3`.
+- `.venv/` exists only for the deprecated PyQt app in `legacy/`;
+  `legacy/requirements.txt` is just `PyQt6>=6.5.0`. The web toolchain needs
+  plain `python3`.
 - Driving headless Chrome from here triggers macOS permission prompts for the
   user. Prefer `jsc` for logic, and ask before automating a browser.
 - Never `pkill -f "Google Chrome"` — it kills the user's real browser.

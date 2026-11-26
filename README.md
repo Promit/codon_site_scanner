@@ -1,0 +1,132 @@
+# Palindrome
+
+Find the DNA features hiding in a protein sequence.
+
+Give it a protein sequence in one-letter amino acid codes. It reports every
+6-bp palindrome and every NEB restriction enzyme recognition site that *could*
+be created there by synonymous codon choice — without changing a single residue
+of the protein.
+
+No build step, no dependencies, no server. Open `web/index.html` and paste a
+sequence.
+
+## Why
+
+The genetic code is redundant: leucine has six codons, arginine six, serine
+six. When you reverse-translate a protein for synthesis, you pick one of an
+enormous number of DNA sequences that all encode exactly the same product. That
+freedom is useful.
+
+This tool enumerates what that freedom buys you at every position:
+
+- **A place to put a cloning handle.** If `EcoRI` is reachable at residue 47
+  with a silent change, that's a restriction site you can add for free —
+  diagnostic digests, modular assembly, a screening marker.
+- **A map of what's reachable.** Sites that show up at many positions are hard
+  to avoid; sites that show up nowhere aren't an option for this construct.
+- **Palindromes, as a heads-up.** 6-bp reverse-complement palindromes are
+  where hairpins and secondary structure tend to start, which matters for
+  synthesis and primer design.
+
+## Quick start
+
+```sh
+git clone <your-repo-url> && cd Palindrome
+open web/index.html          # macOS; or just double-click the file
+```
+
+Or serve it, which is slightly nicer (it enables the background worker):
+
+```sh
+cd web && python3 -m http.server 8000
+# http://127.0.0.1:8000/
+```
+
+Paste a sequence, then hit **Palindrome scan** or **Recognition site scan**.
+Try `MKFLVLLFNILCLFPVLAADNH` — a signal peptide, 10 palindromes and 105 distinct
+enzyme hits.
+
+## The two scans
+
+**Palindrome scan** walks every run of three consecutive residues, enumerates
+the codon combinations for those residues, and reports each distinct 6-bp
+reverse-complement palindrome found at any of the three nucleotide offsets
+inside the resulting 9 bp. Palindromes that straddle codon boundaries are
+included, which is the point — those are the ones you'd miss by eye.
+
+**Recognition site scan** does the same against the NEB alphabetized recognition
+site table: **205 distinct patterns covering 266 enzymes**. Patterns are matched
+with full IUPAC ambiguity codes, so `CCWGG` matches both `CCAGG` and `CCTGG`.
+Cleavage notation (`/`, `(n/m)`) is stripped — this tool is about recognition,
+not cut position.
+
+Tick **Combine identical recognition sites** to collapse the many codon routes
+to the same enzyme at the same position down to one row each. You usually want
+this on; turn it off to see every distinct base sequence that gets you there.
+
+## Reading the output
+
+Both scans produce a table with the protein sequence across the top and one row
+per hit. The matched bases sit in the columns of the residues they span, split
+at codon boundaries, so you can see exactly which codons you'd need to change
+and where the site sits relative to the reading frame.
+
+**Save HTML…** downloads that same table as a standalone file.
+
+## Important limitations
+
+- **Hits are computed independently.** Each one says "this site is reachable
+  here." Two overlapping hits may require conflicting codon assignments, and the
+  tool does not check whether a set of hits is simultaneously satisfiable.
+- **Codon usage bias is ignored.** A reachable site might require a codon that's
+  rare in your expression host. Check that separately.
+- **It reports reachability, it does not design a sequence.** There's no output
+  DNA — that's your call, with your constraints.
+
+## Project layout
+
+```
+web/                 the application — open index.html
+  scanner-core.js    all scan + rendering logic
+  scanner-worker.js  runs scans off the main thread
+  selftest.js        correctness + benchmark harness
+  neb_sites_data.md  NEB recognition site table
+legacy/              deprecated PyQt prototype, kept for history
+AGENTS.md            orientation for contributors and coding agents
+```
+
+## Development
+
+Scans run in a Web Worker with progress and cancel, falling back to the main
+thread when the page is opened over `file://` (Chrome blocks workers there).
+
+The scanner is covered by a self-test harness — 14 golden cases pinned down to a
+hash of the rendered HTML, plus reference-free invariants and benchmarks:
+
+```sh
+web/tools/run-selftest.sh              # checks + benchmarks
+web/tools/run-selftest.sh --no-bench   # checks only
+```
+
+It runs under node, or under the JavaScriptCore shell bundled with macOS if node
+isn't installed. In the browser, `index.html?selftest` runs the same harness and
+renders the report into the results pane.
+
+Performance: an 800-residue protein scans in about 0.1 s. Cost is driven far
+more by codon degeneracy than by length — a sequence of all Leu/Arg/Ser
+(6 codons each) is orders of magnitude more work than the same length of
+Met/Trp (1 codon each).
+
+See [AGENTS.md](AGENTS.md) before making changes. It covers the algorithm, two
+invariants that are easy to break, and the testing contract.
+
+## Data source
+
+The recognition site table in `web/neb_sites_data.md` is derived from New
+England Biolabs' alphabetized list of restriction enzyme recognition sequences.
+NEB is not affiliated with this project. Verify any site against NEB's current
+catalogue before committing it to a synthesis order.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

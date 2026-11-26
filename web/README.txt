@@ -19,8 +19,8 @@ Palindrome scan, Recognition site scan (NEB table), dedupe checkbox, Save HTML.
 Results appear in a full-width iframe using the same HTML layout as the downloadable
 export.
 
-This is the maintained implementation. The PyQt desktop app in the repo root
-(palindrome_scanner.py) is a deprecated prototype — see ../AGENTS.md.
+This is the maintained implementation. The PyQt desktop app in legacy/ is a
+deprecated prototype — see ../AGENTS.md.
 
 
 Files

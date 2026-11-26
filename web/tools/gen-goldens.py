@@ -13,7 +13,7 @@ reading the diff silently discards the only semantic contract this project has.
     python3 web/tools/gen-goldens.py
 
 The counts in this table were originally derived from the PyQt prototype
-(../palindrome_scanner.py, ../neb_sites.py) and verified against it by
+(legacy/palindrome_scanner.py, legacy/neb_sites.py) and verified against it by
 differential fuzzing. That prototype is now deprecated and is not consulted by
 default. While it still runs, --cross-check re-runs that comparison as a second
 opinion and reports any disagreement:
@@ -111,7 +111,7 @@ def from_js() -> dict[str, dict]:
 
 def from_prototype() -> dict[str, tuple[int, int, int]]:
     """Counts from the deprecated PyQt prototype. Only used by --cross-check."""
-    sys.path.insert(0, str(REPO))
+    sys.path.insert(0, str(REPO / "legacy"))
     import palindrome_scanner as ps  # noqa: E402
     from neb_sites import neb_entries, scan_recognition_sites  # noqa: E402
 

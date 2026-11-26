@@ -1,7 +1,8 @@
 """
 DEPRECATED PROTOTYPE — not maintained. Use web/scanner-core.js instead.
 
-Part of the original PyQt app (see palindrome_scanner.py). Kept for history;
+Part of the original PyQt app (see palindrome_scanner.py in this directory).
+Kept for history;
 no longer authoritative. See AGENTS.md.
 
 NEB alphabetized recognition sites: load, normalize patterns, scan protein sequence.

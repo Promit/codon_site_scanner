@@ -10,7 +10,7 @@
  * the frozen contract for its behaviour, locking both hit counts and a hash of
  * the rendered HTML; run tools/run-selftest.sh after any change in here.
  *
- * (The PyQt app at ../palindrome_scanner.py is a deprecated prototype. It was
+ * (The PyQt app in ../legacy/ is a deprecated prototype. It was
  * the reference during this rewrite, which is why the goldens say what they
  * say, but it is no longer authoritative — see AGENTS.md.)
  */
