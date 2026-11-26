@@ -569,7 +569,7 @@ function runRecognitionScan() {
   lastPalHits = [];
   lastRecRaw = rawHits;
   document.getElementById("results-caption").textContent =
-    "Recognition site scan: NEB alphabetized sites (cleavage / and (n/m) omitted)";
+    "Recognition site scan: NEB alphabetized sites (cleavage locations omitted)";
   const dedupe = document.getElementById("dedupe-cb").checked;
   const hits = dedupe ? dedupeRecognitionHits(rawHits) : rawHits;
   showResultsHtml(buildRecognitionHtml(seq, hits));
