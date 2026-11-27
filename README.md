@@ -7,8 +7,10 @@ Give it a protein sequence in one-letter amino acid codes. It reports every
 be created there by synonymous codon choice — without changing a single residue
 of the protein.
 
-No build step, no dependencies, no server. Open `web/index.html` and paste a
-sequence.
+**Run it now: <https://promit.github.io/codon_site_scanner/>**
+
+No build step, no dependencies, no server. Or clone it and open
+`web/index.html` straight off disk.
 
 ## Why
 
@@ -29,6 +31,10 @@ This tool enumerates what that freedom buys you at every position:
   synthesis and primer design.
 
 ## Quick start
+
+The hosted copy at <https://promit.github.io/codon_site_scanner/> is the whole
+application — it runs entirely in your browser and nothing you paste leaves the
+page. To run it locally instead:
 
 ```sh
 git clone https://github.com/Promit/codon_site_scanner.git
@@ -111,7 +117,8 @@ web/tools/run-selftest.sh --no-bench   # checks only
 
 It runs under node, or under the JavaScriptCore shell bundled with macOS if node
 isn't installed. In the browser, `index.html?selftest` runs the same harness and
-renders the report into the results pane.
+renders the report into the results pane. CI runs it on every push and pull
+request, and a push to `main` only reaches Pages if it passes.
 
 Performance: an 800-residue protein scans in about 0.1 s. Cost is driven far
 more by codon degeneracy than by length — a sequence of all Leu/Arg/Ser

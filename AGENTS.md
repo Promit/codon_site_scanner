@@ -198,3 +198,7 @@ Expect this to stop working eventually; it is a convenience, not a gate.
   problem, the fix is incremental or virtualised rendering, not more scan work.
 - A developer tab exposing the self-test in the UI is sketched but not built;
   `?selftest` and `runSelfTest()` are the starting points.
+- `.github/workflows/pages.yml` runs the self-test on every push and PR and
+  publishes `web/` to GitHub Pages from `main`. It uploads the directory as-is,
+  so every asset path in `web/` must stay relative and nothing may be fetched
+  from outside `web/` at runtime. CI runs the harness under node, not `jsc`.
