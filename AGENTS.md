@@ -59,6 +59,13 @@ on intended behaviour), say so explicitly rather than quietly reviving it. Note
 that its scan is also the original brute-force algorithm, roughly 60x slower than
 the web core on a typical protein.
 
+`legacy/neb_sites_data.md` is a byte-identical copy of `web/neb_sites_data.md`,
+and that duplication is deliberate: `legacy/neb_sites.py` loads the table from
+its own directory, and keeping a frozen copy there is what lets the prototype
+run without `web/` existing. **`web/neb_sites_data.md` is the authoritative
+one.** Update it and regenerate the embed; do not sync the copy back into
+`legacy/`, and do not make either side read the other's file.
+
 ## Running things
 
 ```sh
