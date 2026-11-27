@@ -105,6 +105,32 @@ see where one enzyme is reachable along the whole protein.
 - **It reports reachability, it does not design a sequence.** There's no output
   DNA — that's your call, with your constraints.
 
+## Offline use
+
+The app makes no network calls, so there are two ways to keep it:
+
+**Install it.** Open the hosted copy in Chrome or Edge and use the install
+button in the address bar. It gets its own window and icon and works with no
+connection, updating itself when the site does.
+
+**Take the single file.** Every release has a `scanner.html` of about 140 KB
+with everything inlined — markup, styles, code and the NEB table. Double-click
+it on any machine with a browser: no install, no runtime, no network, and it
+will still open in ten years. `scanner.html?selftest` runs the full harness
+inside the bundle, so it can prove itself correct on a machine that has
+nothing else on it.
+
+One caveat on the single file: Chrome refuses to start a Web Worker from a
+`file://` page, so scans there run on the main thread. They still work, but
+you lose the progress readout and the Cancel button, and the tab is
+unresponsive during a scan. Firefox and Safari get the worker. A 2000-residue
+protein scans in about 0.2 s either way, so this only matters for very large
+inputs. Build it yourself with:
+
+```sh
+python3 web/tools/build-single-file.py      # -> web/dist/scanner.html
+```
+
 ## Project layout
 
 ```
@@ -113,6 +139,8 @@ web/                 the application — open index.html
   scanner-worker.js  runs scans off the main thread
   selftest.js        correctness + benchmark harness
   neb_sites_data.md  NEB recognition site table
+  manifest.webmanifest + sw.js   installable, offline-capable PWA
+  tools/             test runner, goldens, icon and bundle builds
 legacy/              deprecated PyQt prototype, kept for history
 AGENTS.md            orientation for contributors and coding agents
 ```

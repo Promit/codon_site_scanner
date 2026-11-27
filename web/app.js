@@ -74,10 +74,27 @@ function setProgress(done, total) {
 // Worker plumbing
 // -----------------------------------------------------------------------
 
+/**
+ * Where the worker source comes from. The single-file build has no sibling
+ * files to fetch, so it defines INLINE_WORKER_SRC (the NEB table, the core and
+ * the worker concatenated) and we hand the Worker a blob URL instead of a
+ * path. Chrome still refuses to construct a Worker from a file:// page even
+ * via a blob, which the caller's try/catch already handles — but Firefox and
+ * Safari allow it, so the single file gets a real worker there.
+ */
+function workerUrl() {
+  if (typeof INLINE_WORKER_SRC === "string") {
+    return URL.createObjectURL(
+      new Blob([INLINE_WORKER_SRC], { type: "text/javascript" })
+    );
+  }
+  return "scanner-worker.js";
+}
+
 function startWorker() {
   if (workerBroken || typeof Worker === "undefined") return null;
   try {
-    const w = new Worker("scanner-worker.js");
+    const w = new Worker(workerUrl());
     w.onmessage = onWorkerMessage;
     w.onerror = () => {
       // Most commonly a file:// origin restriction. Fall back permanently.
@@ -539,6 +556,20 @@ function init() {
 
   // Warm the worker so the first scan does not pay startup cost.
   ensureWorker();
+
+  // Offline support for the installed app. Registration throws on file://,
+  // and a single-file build has nothing to register, so guard on the scheme.
+  if (
+    "serviceWorker" in navigator &&
+    /^https?:$/.test(location.protocol) &&
+    typeof INLINE_WORKER_SRC === "undefined"
+  ) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {
+        /* offline support unavailable; the app still works */
+      });
+    });
+  }
 
   // ?selftest runs the harness instead of a scan — precursor to a dev tab.
   if (/[?&]selftest\b/.test(location.search)) runSelfTest();

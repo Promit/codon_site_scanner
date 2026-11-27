@@ -28,7 +28,8 @@ web/scanner-core.js     all scan + HTML-rendering logic (no DOM)
 web/scanner-worker.js   runs scans off the main thread
 web/selftest.js         goldens, invariants, benchmarks
 web/neb_sites_data.md   NEB recognition table (source)
-web/tools/              CLI test runner, golden regeneration
+web/manifest.webmanifest + web/sw.js + web/icons/   PWA shell
+web/tools/              CLI test runner, golden regeneration, builds
 ```
 
 Keep scan logic out of `app.js`. The split is what lets the worker and the test

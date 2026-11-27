@@ -39,6 +39,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Built here rather than committed, so the downloadable single-file
+      # bundle can never drift from the sources it is built from.
+      - run: python3 web/tools/build-single-file.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
