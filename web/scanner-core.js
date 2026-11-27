@@ -548,7 +548,7 @@
         rows[key].push({
           label: h.label,
           bases: markedBases(h.bases, h.frame),
-          fb: (h.nt % 3) + 1,
+          fbMask: 1 << h.nt % 3,
           span: span,
           n: 1,
           h: [hi],
@@ -562,12 +562,16 @@
       if (prev) {
         prev.n++;
         prev.h.push(hi);
+        // In compact mode one chip can collapse hits at different nucleotide
+        // offsets, so the offset is a SET, not the first one seen.
+        prev.fbMask |= 1 << h.nt % 3;
+        if (span > prev.span) prev.span = span;
         continue;
       }
       const chip = {
         label: h.label,
         bases: markedBases(h.bases, h.frame),
-        fb: (h.nt % 3) + 1,
+        fbMask: 1 << h.nt % 3,
         span: span,
         n: 1,
         h: [hi],
@@ -580,6 +584,13 @@
   }
 
   const BAR_MAX_PX = 38;
+
+  /** 3-bit offset mask -> "1", "1,3", "1,2,3". */
+  function offsetLabel(mask) {
+    const parts = [];
+    for (let i = 0; i < 3; i++) if (mask & (1 << i)) parts.push(i + 1);
+    return parts.join(",");
+  }
 
   /**
    * The results grid as an HTML fragment. No DOM, no event wiring — app.js
@@ -640,7 +651,7 @@
             (g.detail > DETAIL_NAMES
               ? '<span class="b">' + escapeHtml(c.bases) + "</span>"
               : "") +
-            '<span class="fb">' + c.fb + "</span></span>";
+            '<span class="fb">' + offsetLabel(c.fbMask) + "</span></span>";
         }
       }
       out.push(cell + "</div>");
