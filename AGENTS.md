@@ -93,7 +93,22 @@ In the browser, `index.html?selftest` runs the same harness and renders the
 report into the results pane. That hook exists so the harness can later be
 surfaced in a developer tab; `runSelfTest()` in `web/app.js` is the seed.
 
-After editing `web/neb_sites_data.md`, regenerate the embed:
+### The NEB table is reproduced, not curated
+
+`web/neb_sites_data.md` is derived from NEB's published recognition-site list.
+**Do not edit it to tidy the data.** Specifically, do not collapse `-HF®`
+variants, do not split or shorten the comma-joined enzyme labels, and do not
+drop entries that look redundant. Those groupings are NEB's and they carry
+meaning: names on one line share a recognition sequence, and members can still
+differ in behaviour — `Nt.`/`Nb.` entries are nicking enzymes that cut a single
+strand. Shortening a label loses real information as well as provenance.
+
+Long labels (the worst is `MlyI, PleI, Nt.BstNBI, WarmStart® Nt.BstNBI`) are a
+*presentation* problem. Solve them in the renderer — truncate with the full
+label available on hover, or wrap — never in the data.
+
+Legitimate reasons to touch the file: NEB publishes a correction or the
+extraction from their list was wrong. After either, regenerate the embed:
 
 ```sh
 cd web && python3 embed_neb.py
