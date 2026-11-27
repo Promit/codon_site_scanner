@@ -73,14 +73,17 @@ def build() -> str:
         "<style>\n" + (WEB / "styles.css").read_text().rstrip() + "\n    </style>",
     )
 
-    # Drop anything that would 404 as a lone file. The icons stay out too —
-    # a bundled favicon is not worth base64-ing 600 bytes into every copy.
-    for dead in (
-        '<link rel="manifest" href="manifest.webmanifest" />',
-        '<link rel="icon" href="icons/icon-192.png" />',
-        '<link rel="apple-touch-icon" href="icons/icon-192.png" />',
-    ):
-        html = html.replace(dead, "")
+    # Drop anything that would 404 as a lone file. Matched by pattern rather
+    # than exact text so adding an icon link cannot silently leave a dead
+    # reference in the bundle. Icons are not inlined: base64-ing them into
+    # every copy is not worth it for a tab glyph.
+    html = re.sub(
+        r'[ \t]*<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*/>\s*\n',
+        "",
+        html,
+    )
+    if re.search(r'<link[^>]*href="(?:icons/|manifest)', html):
+        raise SystemExit("error: an external <link> survived inlining")
 
     # Replace the three external <script src=...> tags with the inlined blocks.
     # The replacement has to be a function: the inlined sources contain things

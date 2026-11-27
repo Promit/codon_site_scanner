@@ -19,6 +19,8 @@ const SHELL = [
   "scanner-worker.js",
   "app.js",
   "manifest.webmanifest",
+  "icons/favicon.svg",
+  "icons/icon-32.png",
   "icons/icon-192.png",
   "icons/icon-512.png",
 ];

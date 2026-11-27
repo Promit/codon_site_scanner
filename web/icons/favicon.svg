@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Codon Site Scanner">
+  <!-- Tab icon: same mark as the app icon but tightly cropped. The maskable
+       PNGs carry a 20% safe zone for Android's circular crop, which at 16px
+       leaves almost nothing visible. -->
+  <rect width="32" height="32" rx="6" fill="#15213a"/>
+  <rect x="2.5" y="2.5" width="3" height="27" rx="1" fill="#e6edf3"/>
+  <rect x="7.5" y="2.5"  width="22"   height="7.7" rx="1" fill="#6ea8fe"/>
+  <rect x="7.5" y="12.2" width="13.6" height="7.7" rx="1" fill="#6ea8fe"/>
+  <rect x="7.5" y="21.8" width="18.5" height="7.7" rx="1" fill="#6ea8fe"/>
+</svg>

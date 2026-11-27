@@ -52,7 +52,7 @@ def write_png(path: pathlib.Path, size: int, pixels: bytearray) -> None:
     )
 
 
-def render(size: int) -> bytearray:
+def render(size: int, inset: float = 0.20) -> bytearray:
     px = bytearray(BG * (size * size))
 
     def rect(x0: float, y0: float, x1: float, y1: float, rgba) -> None:
@@ -62,7 +62,7 @@ def render(size: int) -> bytearray:
                 i = row + x * 4
                 px[i : i + 4] = bytes(rgba)
 
-    safe = size * 0.20           # maskable safe-zone inset
+    safe = size * inset
     inner = size - 2 * safe
     spine_w = max(2.0, size * 0.055)
     gap = size * 0.045
@@ -83,9 +83,11 @@ def render(size: int) -> bytearray:
 def main() -> None:
     out = pathlib.Path(__file__).resolve().parent.parent / "icons"
     out.mkdir(exist_ok=True)
-    for size in (192, 512):
+    # Maskable app icons keep the safe zone; the favicon is cropped tight so
+    # the mark survives being drawn at 16px.
+    for size, inset in ((192, 0.20), (512, 0.20), (32, 0.08)):
         p = out / f"icon-{size}.png"
-        write_png(p, size, render(size))
+        write_png(p, size, render(size, inset))
         print(f"wrote {p.relative_to(p.parents[2])}  ({p.stat().st_size} bytes)")
 
 

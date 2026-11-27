@@ -102,6 +102,18 @@ header {
   gap: 1rem;
 }
 
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.tagline {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
 .theme-pick {
   display: inline-flex;
   align-items: center;
