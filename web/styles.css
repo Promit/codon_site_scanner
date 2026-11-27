@@ -110,8 +110,9 @@ header {
 }
 
 .tagline {
-  font-size: 0.72rem;
-  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+  color: var(--faint);
 }
 
 .theme-pick {
