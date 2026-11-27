@@ -1,9 +1,54 @@
+/*
+ * Page chrome. The results grid styles itself via ScannerCore.RESULT_CSS,
+ * which app.js injects at startup — keep the two palettes in step.
+ *
+ * Both follow prefers-color-scheme. `color-scheme` below is what makes the
+ * native controls (textarea, search field, scrollbars) switch too; without it
+ * they stay light and clash with everything around them.
+ */
 :root {
+  color-scheme: light dark;
+
   --bg: #f4f4f5;
   --panel: #fff;
   --border: #ccc;
   --accent: #2563eb;
+  --accent-ink: #fff;
   --text: #1a1a1a;
+  --muted: #555;
+  --faint: #888;
+  --heading: #444;
+  --control: #fff;
+  --control-hover: #f5f5f5;
+  /* must match --sr-bg in RESULT_CSS */
+  --results-bg: #fff;
+  --warn: #b45309;
+  --ok: #15803d;
+  --err-bg: #fef2f2;
+  --err-border: #fecaca;
+  --err-ink: #991b1b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0e12;
+    --panel: #161b22;
+    --border: #39414c;
+    --accent: #6ea8fe;
+    --accent-ink: #0b1220;
+    --text: #e6edf3;
+    --muted: #9aa3af;
+    --faint: #6b7480;
+    --heading: #b6c0cc;
+    --control: #1b2229;
+    --control-hover: #222b35;
+    --results-bg: #0e1116;
+    --warn: #e0a15c;
+    --ok: #5dbd7f;
+    --err-bg: #2b1416;
+    --err-border: #5c2326;
+    --err-ink: #f1a9ad;
+  }
 }
 
 * {
@@ -51,7 +96,7 @@ header h1 {
   margin: 0 0 0.5rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #444;
+  color: var(--heading);
 }
 
 .panel-sequence {
@@ -68,6 +113,8 @@ header h1 {
   border: 1px solid var(--border);
   border-radius: 4px;
   resize: vertical;
+  background: var(--control);
+  color: var(--text);
 }
 
 .panel-results {
@@ -80,7 +127,7 @@ header h1 {
 
 #results-caption {
   font-size: 0.8rem;
-  color: #555;
+  color: var(--muted);
   margin: 0 0 0.5rem;
 }
 
@@ -94,11 +141,12 @@ header h1 {
   cursor: pointer;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--control);
+  color: var(--text);
 }
 
 .results-save-wrap button:hover {
-  background: #f5f5f5;
+  background: var(--control-hover);
 }
 
 #results-view {
@@ -108,7 +156,7 @@ header h1 {
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--results-bg);
   padding: 0 4px 8px;
 }
 
@@ -128,7 +176,7 @@ header h1 {
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #888;
+  color: var(--faint);
   margin-right: -0.5rem;
 }
 
@@ -145,9 +193,13 @@ header h1 {
   padding: 0.25rem 0.7rem;
   border: 0;
   cursor: pointer;
-  background: #fff;
-  color: #666;
+  background: var(--control);
+  color: var(--muted);
   white-space: nowrap;
+}
+
+.seg button:hover {
+  background: var(--control-hover);
 }
 
 .seg button + button {
@@ -155,8 +207,8 @@ header h1 {
 }
 
 .seg button[aria-pressed="true"] {
-  background: #2563eb;
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 
@@ -167,6 +219,8 @@ header h1 {
   min-width: 9rem;
   border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--control);
+  color: var(--text);
 }
 
 .selbar {
@@ -174,7 +228,7 @@ header h1 {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.78rem;
-  color: #555;
+  color: var(--muted);
 }
 
 .selbar[hidden] {
@@ -188,13 +242,18 @@ header h1 {
   cursor: pointer;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: #fff;
+  background: var(--control);
+  color: var(--text);
+}
+
+.selbar button:hover {
+  background: var(--control-hover);
 }
 
 .viewstat {
   margin-left: auto;
   font-size: 0.75rem;
-  color: #777;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -214,16 +273,17 @@ header h1 {
   cursor: pointer;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--control);
+  color: var(--text);
 }
 
 .toolbar button:hover {
-  background: #f5f5f5;
+  background: var(--control-hover);
 }
 
 .toolbar button.primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-ink);
   border-color: var(--accent);
 }
 
@@ -254,22 +314,22 @@ header h1 {
 
 #neb-status {
   font-size: 0.8rem;
-  color: #b45309;
+  color: var(--warn);
   margin-left: auto;
 }
 
 #neb-status.ready {
-  color: #15803d;
+  color: var(--ok);
 }
 
 .error-banner {
   margin: 0 1rem 0.5rem;
   padding: 0.5rem 0.75rem;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: var(--err-bg);
+  border: 1px solid var(--err-border);
   border-radius: 6px;
   font-size: 0.85rem;
-  color: #991b1b;
+  color: var(--err-ink);
   display: none;
 }
 

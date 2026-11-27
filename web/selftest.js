@@ -34,20 +34,20 @@
 
   // seq -> counts and FNV-1a 32-bit hashes of the three rendered documents.
   const GOLDEN_CASES = [
-    { seq: "M", pal: 0, rec: 0, dedup: 0, h: ["70a26369", "80072acf", "80072acf"] },
-    { seq: "MK", pal: 0, rec: 0, dedup: 0, h: ["bb212cbd", "a42eca4b", "a42eca4b"] },
-    { seq: "MKF", pal: 0, rec: 3, dedup: 2, h: ["bb4d66b6", "6da40f09", "535dfec6"] },
-    { seq: "ARS", pal: 1, rec: 53, dedup: 30, h: ["1396b882", "4111902b", "b529e2fd"] },
-    { seq: "LEP", pal: 1, rec: 19, dedup: 12, h: ["7d4295c3", "2799316e", "032dedf1"] },
-    { seq: "DPG", pal: 1, rec: 39, dedup: 10, h: ["ec01778d", "e9d26fd6", "6249026d"] },
-    { seq: "MAAS", pal: 0, rec: 46, dedup: 25, h: ["ba0a2904", "c9002f9a", "75383410"] },
-    { seq: "GPSR", pal: 2, rec: 98, dedup: 54, h: ["e480e11c", "f8085f31", "8316e76b"] },
-    { seq: "ELKQ", pal: 2, rec: 23, dedup: 15, h: ["f2a6b7cf", "0721b174", "05456045"] },
-    { seq: "WWWW", pal: 0, rec: 0, dedup: 0, h: ["baa08a74", "6d3e5f16", "6d3e5f16"] },
-    { seq: "LLLLLLL", pal: 0, rec: 266, dedup: 38, h: ["605eab36", "641971e9", "e21f4b27"] },
-    { seq: "RRSSLL", pal: 5, rec: 223, dedup: 89, h: ["338d473e", "69a167db", "50f1dbf2"] },
-    { seq: "ACDEFGHIKLMNPQRSTVWY", pal: 12, rec: 256, dedup: 122, h: ["1ac8f5ec", "656f379d", "989bdaf0"] },
-    { seq: "MKFLVLLFNILCLFPVLAADNH", pal: 10, rec: 221, dedup: 105, h: ["5034b02c", "70cd2b0b", "eba81aea"] },
+    { seq: "M", pal: 0, rec: 0, dedup: 0, h: ["3ea75a3b", "9daa1a25", "9daa1a25"] },
+    { seq: "MK", pal: 0, rec: 0, dedup: 0, h: ["5b71426b", "d53f06ad", "d53f06ad"] },
+    { seq: "MKF", pal: 0, rec: 3, dedup: 2, h: ["e567cbe8", "9985306f", "636369a0"] },
+    { seq: "ARS", pal: 1, rec: 53, dedup: 30, h: ["e9ce05c8", "e87dad31", "662c2af3"] },
+    { seq: "LEP", pal: 1, rec: 19, dedup: 12, h: ["dab21d79", "f6797ca0", "a86af947"] },
+    { seq: "DPG", pal: 1, rec: 39, dedup: 10, h: ["9db60aab", "5329b4e4", "2070fc0b"] },
+    { seq: "MAAS", pal: 0, rec: 46, dedup: 25, h: ["9eae1026", "781113c4", "c99e93b2"] },
+    { seq: "GPSR", pal: 2, rec: 98, dedup: 54, h: ["a15a920a", "e829ac17", "f9ae96a5"] },
+    { seq: "ELKQ", pal: 2, rec: 23, dedup: 15, h: ["927fabbd", "250694fe", "8a83b15b"] },
+    { seq: "WWWW", pal: 0, rec: 0, dedup: 0, h: ["f7abf9ee", "77f8e20c", "77f8e20c"] },
+    { seq: "LLLLLLL", pal: 0, rec: 266, dedup: 38, h: ["0c40e3e8", "8aaddb9f", "e45bb479"] },
+    { seq: "RRSSLL", pal: 5, rec: 223, dedup: 89, h: ["36f379e0", "12a47fc5", "9e81cca0"] },
+    { seq: "ACDEFGHIKLMNPQRSTVWY", pal: 12, rec: 256, dedup: 122, h: ["5a97453e", "8fa6f9e3", "8853764e"] },
+    { seq: "MKFLVLLFNILCLFPVLAADNH", pal: 10, rec: 221, dedup: 105, h: ["a2281f5a", "662698b1", "a9b30d3c"] },
   ];
 
   const EXPECTED_PATTERN_COUNT = 205;

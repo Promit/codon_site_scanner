@@ -653,6 +653,7 @@
    * one source of truth; app.js injects this into a <style> at startup.
    */
   const RESULT_CSS = `
+:root { color-scheme: light dark; }
 .scan-results { --sr-ink:#16191d; --sr-muted:#6b7280; --sr-faint:#9aa3af;
   --sr-rule:#c9ced6; --sr-accent:#2563eb; --sr-accent-soft:#e8efff;
   --sr-bar:#93b4f5; --sr-chip:#fff; --sr-stripe:#fafbfc; --sr-span:#fff2cc;
@@ -660,7 +661,7 @@
   --sr-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--sr-ink); background: var(--sr-bg); }
 @media (prefers-color-scheme: dark) {
-  .scan-results { --sr-ink:#e6edf3; --sr-muted:#8b949e; --sr-faint:#6b7480;
+  .scan-results { --sr-ink:#e6edf3; --sr-muted:#9aa3af; --sr-faint:#6b7480;
     --sr-rule:#39414c; --sr-accent:#6ea8fe; --sr-accent-soft:#1b2b48;
     --sr-bar:#2f4f8a; --sr-chip:#1b2229; --sr-stripe:#12171d; --sr-span:#3d3312;
     --sr-badge:#262d36; --sr-bg:#0e1116; }
