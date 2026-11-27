@@ -29,8 +29,14 @@
   --err-ink: #991b1b;
 }
 
+/*
+ * Dark tokens appear twice by necessity: once for the system preference
+ * (skipped when the user has explicitly chosen Light) and once for an
+ * explicit Dark choice. Plain CSS has no way to share a token block.
+ * Keep the two lists identical.
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0b0e12;
     --panel: #161b22;
     --border: #39414c;
@@ -51,6 +57,29 @@
   }
 }
 
+:root[data-theme="dark"] {
+    --bg: #0b0e12;
+    --panel: #161b22;
+    --border: #39414c;
+    --accent: #6ea8fe;
+    --accent-ink: #0b1220;
+    --text: #e6edf3;
+    --muted: #9aa3af;
+    --faint: #6b7480;
+    --heading: #b6c0cc;
+    --control: #1b2229;
+    --control-hover: #222b35;
+    --results-bg: #0e1116;
+    --warn: #e0a15c;
+    --ok: #5dbd7f;
+    --err-bg: #2b1416;
+    --err-border: #5c2326;
+    --err-ink: #f1a9ad;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 * {
   box-sizing: border-box;
 }
@@ -67,6 +96,29 @@ header {
   padding: 0.75rem 1.25rem;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.theme-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.theme-pick select {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--control);
+  color: var(--text);
 }
 
 header h1 {

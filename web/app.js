@@ -219,7 +219,45 @@ function currentHits() {
 }
 
 function currentOpts() {
-  return { mode: viewMode, detail: viewDetail };
+  return { mode: viewMode, detail: viewDetail, theme: currentTheme };
+}
+
+// -----------------------------------------------------------------------
+// Theme
+// -----------------------------------------------------------------------
+
+const THEME_KEY = "scanner-theme";
+/** 'auto' | 'light' | 'dark'. 'auto' defers to prefers-color-scheme. */
+let currentTheme = "auto";
+
+function applyTheme(value) {
+  currentTheme = value === "light" || value === "dark" ? value : "auto";
+  if (currentTheme === "auto") {
+    document.documentElement.removeAttribute("data-theme");
+  } else {
+    document.documentElement.setAttribute("data-theme", currentTheme);
+  }
+}
+
+function initTheme() {
+  let stored = null;
+  // localStorage throws in some privacy modes; the control still works, it
+  // just will not persist.
+  try {
+    stored = localStorage.getItem(THEME_KEY);
+  } catch (_) {
+    stored = null;
+  }
+  applyTheme(stored);
+  el("theme-select").value = currentTheme;
+  el("theme-select").addEventListener("change", (e) => {
+    applyTheme(e.target.value);
+    try {
+      localStorage.setItem(THEME_KEY, currentTheme);
+    } catch (_) {
+      /* not persisted */
+    }
+  });
 }
 
 // -----------------------------------------------------------------------
@@ -458,6 +496,8 @@ function init() {
   const style = document.createElement("style");
   style.textContent = ScannerCore.RESULT_CSS;
   document.head.appendChild(style);
+
+  initTheme();
 
   const st = el("neb-status");
   if (!count) {

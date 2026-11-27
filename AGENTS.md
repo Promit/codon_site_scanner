@@ -165,7 +165,10 @@ Both are checked by the harness.
 
 **`GOLDEN_CASES` in `web/selftest.js` is the source of truth for scan
 semantics.** It is a frozen snapshot: hit counts plus FNV-1a hashes of the three
-rendered HTML documents, for 14 sequences.
+rendered grid *fragments*, for 14 sequences. Fragments, not whole documents —
+the document wrapper inlines RESULT_CSS, so hashing it made every cosmetic
+stylesheet edit look like a semantic change. The wrapper is covered separately
+by the `export document wraps the grid verbatim` invariant.
 
 Those numbers were originally taken from the PyQt prototype and verified against
 it by differential fuzzing (44 sequences, 14,217 hit tuples, exact match

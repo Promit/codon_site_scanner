@@ -511,6 +511,8 @@
     return {
       mode: o.mode === "expanded" ? "expanded" : "compact",
       detail: detail < 0 ? 0 : detail > 2 ? 2 : detail,
+      // Display-only; never affects grouping or the grid fragment.
+      theme: o.theme === "light" || o.theme === "dark" ? o.theme : "auto",
     };
   }
 
@@ -654,6 +656,8 @@
    */
   const RESULT_CSS = `
 :root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 .scan-results { --sr-ink:#16191d; --sr-muted:#6b7280; --sr-faint:#9aa3af;
   --sr-rule:#c9ced6; --sr-accent:#2563eb; --sr-accent-soft:#e8efff;
   --sr-bar:#93b4f5; --sr-chip:#fff; --sr-stripe:#fafbfc; --sr-span:#fff2cc;
@@ -661,11 +665,15 @@
   --sr-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--sr-ink); background: var(--sr-bg); }
 @media (prefers-color-scheme: dark) {
-  .scan-results { --sr-ink:#e6edf3; --sr-muted:#9aa3af; --sr-faint:#6b7480;
+  :root:not([data-theme="light"]) .scan-results { --sr-ink:#e6edf3; --sr-muted:#9aa3af; --sr-faint:#6b7480;
     --sr-rule:#39414c; --sr-accent:#6ea8fe; --sr-accent-soft:#1b2b48;
     --sr-bar:#2f4f8a; --sr-chip:#1b2229; --sr-stripe:#12171d; --sr-span:#3d3312;
     --sr-badge:#262d36; --sr-bg:#0e1116; }
 }
+:root[data-theme="dark"] .scan-results { --sr-ink:#e6edf3; --sr-muted:#9aa3af; --sr-faint:#6b7480;
+    --sr-rule:#39414c; --sr-accent:#6ea8fe; --sr-accent-soft:#1b2b48;
+    --sr-bar:#2f4f8a; --sr-chip:#1b2229; --sr-stripe:#12171d; --sr-span:#3d3312;
+    --sr-badge:#262d36; --sr-bg:#0e1116; }
 .scan-grid { display:grid; grid-template-columns: 4.6ch 2.6ch 44px 1fr;
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .scan-grid > div { padding:0 5px; min-height:20px; display:flex; align-items:center; }
@@ -714,8 +722,12 @@
       "<b>" + extraInfo + ":</b> " + g.chips,
       "<b>View:</b> " + o.mode + ", detail " + o.detail,
     ].join(" <br />\n");
+    const themeAttr =
+      o.theme === "light" || o.theme === "dark"
+        ? ' data-theme="' + o.theme + '"'
+        : "";
     return `<!doctype html>
-<html lang="en">
+<html lang="en"${themeAttr}>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />

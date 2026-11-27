@@ -32,22 +32,23 @@
   // behaviour deliberately — decide which before re-baselining.
   // -------------------------------------------------------------------
 
-  // seq -> counts and FNV-1a 32-bit hashes of the three rendered documents.
+  // seq -> counts and FNV-1a 32-bit hashes of the three rendered grids
+  // (fragments, so restyling RESULT_CSS does not force a re-baseline).
   const GOLDEN_CASES = [
-    { seq: "M", pal: 0, rec: 0, dedup: 0, h: ["3ea75a3b", "9daa1a25", "9daa1a25"] },
-    { seq: "MK", pal: 0, rec: 0, dedup: 0, h: ["5b71426b", "d53f06ad", "d53f06ad"] },
-    { seq: "MKF", pal: 0, rec: 3, dedup: 2, h: ["e567cbe8", "9985306f", "636369a0"] },
-    { seq: "ARS", pal: 1, rec: 53, dedup: 30, h: ["e9ce05c8", "e87dad31", "662c2af3"] },
-    { seq: "LEP", pal: 1, rec: 19, dedup: 12, h: ["dab21d79", "f6797ca0", "a86af947"] },
-    { seq: "DPG", pal: 1, rec: 39, dedup: 10, h: ["9db60aab", "5329b4e4", "2070fc0b"] },
-    { seq: "MAAS", pal: 0, rec: 46, dedup: 25, h: ["9eae1026", "781113c4", "c99e93b2"] },
-    { seq: "GPSR", pal: 2, rec: 98, dedup: 54, h: ["a15a920a", "e829ac17", "f9ae96a5"] },
-    { seq: "ELKQ", pal: 2, rec: 23, dedup: 15, h: ["927fabbd", "250694fe", "8a83b15b"] },
-    { seq: "WWWW", pal: 0, rec: 0, dedup: 0, h: ["f7abf9ee", "77f8e20c", "77f8e20c"] },
-    { seq: "LLLLLLL", pal: 0, rec: 266, dedup: 38, h: ["0c40e3e8", "8aaddb9f", "e45bb479"] },
-    { seq: "RRSSLL", pal: 5, rec: 223, dedup: 89, h: ["36f379e0", "12a47fc5", "9e81cca0"] },
-    { seq: "ACDEFGHIKLMNPQRSTVWY", pal: 12, rec: 256, dedup: 122, h: ["5a97453e", "8fa6f9e3", "8853764e"] },
-    { seq: "MKFLVLLFNILCLFPVLAADNH", pal: 10, rec: 221, dedup: 105, h: ["a2281f5a", "662698b1", "a9b30d3c"] },
+    { seq: "M", pal: 0, rec: 0, dedup: 0, h: ["7c84b6dc", "7c84b6dc", "7c84b6dc"] },
+    { seq: "MK", pal: 0, rec: 0, dedup: 0, h: ["41556535", "41556535", "41556535"] },
+    { seq: "MKF", pal: 0, rec: 3, dedup: 2, h: ["1bfe3748", "6fbfa4ed", "c862581a"] },
+    { seq: "ARS", pal: 1, rec: 53, dedup: 30, h: ["3a9b43fb", "02face3e", "92b7cb50"] },
+    { seq: "LEP", pal: 1, rec: 19, dedup: 12, h: ["d7c02f4f", "ef8824a8", "b461c409"] },
+    { seq: "DPG", pal: 1, rec: 39, dedup: 10, h: ["dfdb8c33", "574a8241", "ae60bed9"] },
+    { seq: "MAAS", pal: 0, rec: 46, dedup: 25, h: ["b2aecb6c", "1cc64ab4", "42e38b5e"] },
+    { seq: "GPSR", pal: 2, rec: 98, dedup: 54, h: ["686eed28", "68327b44", "f3c848e2"] },
+    { seq: "ELKQ", pal: 2, rec: 23, dedup: 15, h: ["c2e73fce", "93a4bfd2", "1a2def29"] },
+    { seq: "WWWW", pal: 0, rec: 0, dedup: 0, h: ["20604d86", "20604d86", "20604d86"] },
+    { seq: "LLLLLLL", pal: 0, rec: 266, dedup: 38, h: ["718757a6", "916ba3b0", "5d31b2aa"] },
+    { seq: "RRSSLL", pal: 5, rec: 223, dedup: 89, h: ["dcb6b971", "6ee68d3f", "73aa574a"] },
+    { seq: "ACDEFGHIKLMNPQRSTVWY", pal: 12, rec: 256, dedup: 122, h: ["d5f216b6", "ee572750", "f58afa5f"] },
+    { seq: "MKFLVLLFNILCLFPVLAADNH", pal: 10, rec: 221, dedup: 105, h: ["53fdee41", "fdbdfa94", "cfb7d41f"] },
   ];
 
   const EXPECTED_PATTERN_COUNT = 205;
@@ -105,10 +106,14 @@
       const expCounts = [c.pal, c.rec, c.dedup];
       const countsOk = gotCounts.join() === expCounts.join();
 
+      // Hash the GRID FRAGMENT, not the whole document. The document wrapper
+      // inlines RESULT_CSS, which made every cosmetic stylesheet edit look
+      // like a semantic change. The fragment is what encodes scan semantics;
+      // the wrapper is covered by a structural invariant instead.
       const gotH = [
-        hash32(Core.buildPalindromeHtml(c.seq, pal)),
-        hash32(Core.buildRecognitionHtml(c.seq, rec)),
-        hash32(Core.buildRecognitionHtml(c.seq, dedup)),
+        hash32(Core.buildResultGrid(c.seq, pal, "palindrome")),
+        hash32(Core.buildResultGrid(c.seq, rec, "recognition")),
+        hash32(Core.buildResultGrid(c.seq, dedup, "recognition")),
       ];
       const hashOk = gotH.join() === c.h.join();
 
@@ -272,6 +277,31 @@
       detail: `GPSRGPSR=${a1}, GPSR=${a2}, GPSRGPSR again=${a3}`,
     });
 
+    // --- export wrapper ---
+    // The goldens hash only the fragment now, so assert the document builder
+    // still carries it verbatim and reports the right count.
+    {
+      const xseq = "MKFLVLLFNILCLFPVLAADNH";
+      const xrec = Core.scanRecognitionSites(xseq);
+      const xgrid = Core.buildResultGrid(xseq, xrec, "recognition");
+      const xdoc = Core.buildRecognitionHtml(xseq, xrec);
+      const xg = Core.groupHits(xseq, xrec, "recognition");
+      const embedded = xdoc.indexOf(xgrid) >= 0;
+      const counted = xdoc.indexOf("<b>Sites Found:</b> " + xg.chips) >= 0;
+      const closed = /<\/html>\s*$/.test(xdoc);
+      out.push({
+        name: "export document wraps the grid verbatim",
+        pass: embedded && counted && closed,
+        detail: !embedded
+          ? "grid fragment not found in document"
+          : !counted
+            ? "chip count missing from Info block"
+            : !closed
+              ? "document not closed"
+              : xg.chips + " chips, document well-formed",
+      });
+    }
+
     // --- input handling ---
     out.push({
       name: "normalizeSequence strips whitespace and upcases",
@@ -338,7 +368,7 @@
         scanMs = Math.min(scanMs, now() - t);
         const ded = Core.dedupeRecognitionHits(rec);
         t = now();
-        Core.buildRecognitionHtml(c.seq, ded);
+        Core.buildResultGrid(c.seq, ded, "recognition");
         renderMs = Math.min(renderMs, now() - t);
         hits = rec.length;
         deduped = ded.length;

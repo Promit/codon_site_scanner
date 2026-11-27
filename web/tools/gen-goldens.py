@@ -3,7 +3,7 @@
 Regenerate the GOLDEN_CASES table in web/selftest.js.
 
 GOLDEN_CASES is the frozen contract for scan semantics: hit counts plus FNV-1a
-hashes of the three rendered HTML documents. It is computed from the current
+hashes of the three rendered grid fragments. It is computed from the current
 JavaScript core (web/scanner-core.js), which is the maintained implementation.
 
 Use this only after an INTENTIONAL behaviour change. Read the diff line by line
@@ -68,9 +68,9 @@ for (var i = 0; i < cases.length; i++) {
       d = C.dedupeRecognitionHits(r);
   out[s] = {
     counts: [p.length, r.length, d.length],
-    hashes: [h32(C.buildPalindromeHtml(s, p)),
-             h32(C.buildRecognitionHtml(s, r)),
-             h32(C.buildRecognitionHtml(s, d))]
+    hashes: [h32(C.buildResultGrid(s, p, "palindrome")),
+             h32(C.buildResultGrid(s, r, "recognition")),
+             h32(C.buildResultGrid(s, d, "recognition"))]
   };
 }
 var txt = JSON.stringify(out);

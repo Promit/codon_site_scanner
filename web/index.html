@@ -5,10 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Amino acid → DNA site scanner</title>
     <link rel="stylesheet" href="styles.css" />
+    <script>
+      // Applied before first paint so an explicit Dark choice does not flash
+      // light on load. app.js owns the control; this only restores it.
+      try {
+        var _t = localStorage.getItem("scanner-theme");
+        if (_t === "light" || _t === "dark")
+          document.documentElement.setAttribute("data-theme", _t);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <header>
       <h1>Amino acid → DNA site scanner</h1>
+      <label class="theme-pick">
+        Theme
+        <select id="theme-select">
+          <option value="auto">Auto</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
     </header>
     <div id="error-banner" class="error-banner" role="alert"></div>
     <div class="toolbar">
