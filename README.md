@@ -50,8 +50,8 @@ cd web && python3 -m http.server 8000
 ```
 
 Paste a sequence, then hit **Palindrome scan** or **Recognition site scan**.
-Try `MKFLVLLFNILCLFPVLAADNH` — a signal peptide, 10 palindromes and 105 distinct
-enzyme hits.
+Try `MKFLVLLFNILCLFPVLAADNH` — a 22-residue signal peptide with 10 reachable
+palindromes and 51 distinct enzymes.
 
 ## The two scans
 
@@ -167,6 +167,62 @@ Performance: an 800-residue protein scans in about 0.1 s. Cost is driven far
 more by codon degeneracy than by length — a sequence of all Leu/Arg/Ser
 (6 codons each) is orders of magnitude more work than the same length of
 Met/Trp (1 codon each).
+
+### Test sequences
+
+Three fixtures with known results, for checking a build by hand. The 250-mers
+are drawn at natural amino-acid frequencies, so they behave like real proteins
+rather than best or worst cases.
+
+**Short — a signal peptide.** Quick smoke test.
+
+```
+MKFLVLLFNILCLFPVLAADNH
+```
+
+**A — 250 residues, site-dense.**
+
+```
+RAWHIDASREGDHQHRRKSEKPQFSQQSKILKCTGEAGGKTPMNNAGRRTQVGSLIQQVE
+CAETLYLDLKLPRELLSGGTLQQSREAHSYLTLRMFAPLAHGDLCGDNAVESSYPLSPQG
+WDLIHALRLIKLTSLSWQLADEGARPLALGPSLLGTNANMASLYDIAADECLIDEPAVEP
+LAFAGAVSKEQEHPTTVVQEPYHNHFAAVGAKEPITVNKQFLELRGGFSVPQHHPNSKCI
+ELEVRAFLEG
+```
+
+**B — 250 residues, slightly sparser.**
+
+```
+SAAYISMNKYPEVFDSLAPSACVRTFTMNLRASCKEGGLYELDDLGESDLVTGIHGRLFT
+TPHDLILLLSLELPQSYTAEPMDDVNCLIAARESKEFFHLKTILDLNAKVAAWNPLQIKV
+DTALMADMAIHIEKAVDEVEYDLNASMSASSPPGFELETPIKLLSYSVKAALLYLVSANN
+NIQYDLTTNCMAVIVNSKKQALLGHFELASCEYRDAKPGFVPKELISSVGDSSQTGCKGP
+VKAVKLETNC
+```
+
+Line breaks are stripped on input, so paste as-is. Expected results:
+
+| | short | A | B |
+| --- | --- | --- | --- |
+| Residues | 22 | 250 | 250 |
+| Recognition **routes** | 221 | 5,070 | 4,049 |
+| Chips, compact + Names/Bases | 92 | 1,623 | 1,404 |
+| Chips, expanded + Names/Bases | 95 | 1,739 | 1,484 |
+| Chips, either + All routes | 221 | 5,070 | 4,049 |
+| Distinct enzyme labels | 51 | 183 | 178 |
+| Palindrome chips / routes | 10 / 10 | 146 / 148 | 135 / 135 |
+
+The number worth watching is **routes**, in the stat line at the right of the
+view bar. It must stay the same across all six combinations of the rows and
+detail controls — those regroup one dataset, they do not change what was
+found. A moving route count means something is wrong.
+
+Chip counts differ between compact and expanded because compact also merges
+hits for the same enzyme at different nucleotide offsets within one codon.
+
+For a machine-checkable version of all this, run the harness — it covers 14
+sequences, hashes the rendered grid, and checks the properties that must hold
+for any input.
 
 See [AGENTS.md](AGENTS.md) before making changes. It covers the algorithm, two
 invariants that are easy to break, and the testing contract.
