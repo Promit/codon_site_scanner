@@ -5,8 +5,13 @@
  * Scans run in scanner-worker.js when Workers are available. Opening the page
  * over file:// blocks Worker construction in Chrome, so there is a synchronous
  * fallback that calls ScannerCore directly on the main thread.
+ *
+ * Results render inline rather than into an iframe, because the table is
+ * interactive (view toggles, filter, selection). Save HTML… still goes through
+ * the core's standalone-document builders, so an export is a static snapshot
+ * of whatever view is on screen.
  */
-/* global ScannerCore, NEB_SITES_MARKDOWN */
+/* global ScannerCore, ScannerSelfTest, NEB_SITES_MARKDOWN */
 
 /** @type {'palindrome'|'recognition'} */
 let lastScanMode = "palindrome";
@@ -16,6 +21,16 @@ let lastSequence = "";
 let lastPalHits = [];
 /** @type {Array<any>|null} */
 let lastRecRaw = null;
+
+/** View state for the results grid. */
+let viewMode = "compact";
+let viewDetail = 1;
+/**
+ * Picked sites, as indices into the current raw hit list. Chips are a
+ * projection that changes with every control; raw hit indices do not, so a
+ * selection made in one view survives mode and detail changes unaltered.
+ */
+const selected = new Set();
 
 /** @type {Worker|null} */
 let worker = null;
@@ -189,35 +204,165 @@ function finishScan(mode, hits) {
   if (mode === "palindrome") {
     lastPalHits = hits;
     lastRecRaw = null;
-    showResultsHtml(ScannerCore.buildPalindromeHtml(lastSequence, hits));
   } else {
     lastPalHits = [];
     lastRecRaw = hits;
-    showResultsHtml(ScannerCore.buildRecognitionHtml(lastSequence, currentRecHits()));
   }
+  // Hit indices are the selection's identity, so a new hit list invalidates it.
+  selected.clear();
+  renderResults();
+}
+
+/** Raw hits for the current scan mode. Detail level does the collapsing. */
+function currentHits() {
+  return lastScanMode === "palindrome" ? lastPalHits : lastRecRaw || [];
+}
+
+function currentOpts() {
+  return { mode: viewMode, detail: viewDetail };
+}
+
+// -----------------------------------------------------------------------
+// Results display
+// -----------------------------------------------------------------------
+
+function renderResults() {
+  const hits = currentHits();
+  const have = hits.length > 0;
+  el("viewbar").hidden = !have;
+  // Detail levels collapse routes to the same enzyme; palindromes have no
+  // enzyme, so the control would be a no-op there.
+  const isPal = lastScanMode === "palindrome";
+  el("detail-seg").hidden = isPal;
+  el("detail-lab").hidden = isPal;
+
+  if (!have) {
+    el("results-view").innerHTML = "";
+    el("viewstat").textContent = "";
+    updateSaveButtonVisibility();
+    return;
+  }
+
+  const opts = currentOpts();
+  const g = ScannerCore.groupHits(lastSequence, hits, lastScanMode, opts);
+  el("results-view").innerHTML = ScannerCore.buildResultGrid(
+    lastSequence,
+    hits,
+    lastScanMode,
+    opts
+  );
+  el("viewstat").textContent =
+    g.chips.toLocaleString() +
+    " chips · " +
+    g.routes.toLocaleString() +
+    " routes · " +
+    g.rows.length +
+    " rows";
+  refreshChips();
   updateSaveButtonVisibility();
 }
 
-/** Recognition hits with the dedupe checkbox applied. */
-function currentRecHits() {
-  if (!lastRecRaw) return [];
-  return el("dedupe-cb").checked
-    ? ScannerCore.dedupeRecognitionHits(lastRecRaw)
-    : lastRecRaw.slice();
+function chipHits(c) {
+  return c.dataset.h.split(",").map(Number);
+}
+
+function applyFilter() {
+  const q = el("chip-filter").value.trim().toUpperCase();
+  const chips = el("results-view").querySelectorAll(".chip");
+  for (const c of chips) {
+    const name = c.querySelector(".e").textContent.toUpperCase();
+    c.classList.toggle("dim", q !== "" && name.indexOf(q) < 0);
+  }
+}
+
+function applySelection() {
+  // Dimming is row-scoped: a row with a pick dims its other chips, rows with
+  // no pick are left alone.
+  const cells = el("results-view").querySelectorAll(".sites");
+  for (const cell of cells) {
+    const chips = cell.querySelectorAll(".chip");
+    let rowHasPick = false;
+    const state = [];
+    for (const c of chips) {
+      const hs = chipHits(c);
+      let n = 0;
+      for (const h of hs) if (selected.has(h)) n++;
+      if (n) rowHasPick = true;
+      state.push([c, n, hs.length]);
+    }
+    for (const [c, n, total] of state) {
+      c.classList.toggle("sel", n > 0 && n === total);
+      c.classList.toggle("part", n > 0 && n < total);
+      c.classList.toggle("seldim", rowHasPick && n === 0);
+    }
+  }
+  const sites = new Set();
+  const hits = currentHits();
+  for (const h of selected) {
+    const row = hits[h];
+    if (row) sites.add(3 * row[0] + row[1]);
+  }
+  el("selbar").hidden = selected.size === 0;
+  el("selcount").textContent =
+    selected.size.toLocaleString() +
+    " picked across " +
+    sites.size +
+    " site" +
+    (sites.size === 1 ? "" : "s");
+}
+
+function refreshChips() {
+  applyFilter();
+  applySelection();
+}
+
+function onResultClick(e) {
+  const c = e.target.closest(".chip");
+  if (!c) return;
+  const hs = chipHits(c);
+  const allPicked = hs.every((h) => selected.has(h));
+  for (const h of hs) {
+    if (allPicked) selected.delete(h);
+    else selected.add(h);
+  }
+  applySelection();
+}
+
+function litSpan(k, w, on) {
+  const view = el("results-view");
+  for (let i = k; i < k + w; i++) {
+    for (const node of view.querySelectorAll('.cell[data-k="' + i + '"]')) {
+      node.classList.toggle("lit", on);
+    }
+  }
+}
+
+function onResultHover(e, on) {
+  const c = e.target.closest(".chip");
+  if (c) litSpan(Number(c.dataset.k), Number(c.dataset.w), on);
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  el("btn-compact").setAttribute("aria-pressed", String(mode === "compact"));
+  el("btn-expanded").setAttribute("aria-pressed", String(mode === "expanded"));
+  renderResults();
+}
+
+function setViewDetail(d) {
+  viewDetail = d;
+  for (let i = 0; i < 3; i++) {
+    el("btn-d" + i).setAttribute("aria-pressed", String(i === d));
+  }
+  renderResults();
 }
 
 // -----------------------------------------------------------------------
-// Results display / export
+// Export
 // -----------------------------------------------------------------------
-
-function showResultsHtml(fullDocument) {
-  el("results-frame").srcdoc = fullDocument;
-}
 
 function hasResultsToSave() {
-  if (lastScanMode === "palindrome") return lastPalHits.length > 0;
-  if (lastScanMode === "recognition") return currentRecHits().length > 0;
-  return false;
+  return currentHits().length > 0;
 }
 
 function updateSaveButtonVisibility() {
@@ -235,32 +380,23 @@ function downloadText(filename, text) {
 
 function saveHtml() {
   hideError();
+  const hits = currentHits();
+  if (!hits.length) {
+    showError("Run a scan first so there are results to save.");
+    return;
+  }
+  const opts = currentOpts();
   if (lastScanMode === "palindrome") {
-    if (!lastPalHits.length) {
-      showError("Run Palindrome scan first so there are results to save.");
-      return;
-    }
     downloadText(
       "palindrome_results.html",
-      ScannerCore.buildPalindromeHtml(lastSequence, lastPalHits)
+      ScannerCore.buildPalindromeHtml(lastSequence, hits, opts)
     );
-    return;
+  } else {
+    downloadText(
+      "recognition_results.html",
+      ScannerCore.buildRecognitionHtml(lastSequence, hits, opts)
+    );
   }
-  const hits = currentRecHits();
-  if (!hits.length) {
-    showError("No recognition hits to export.");
-    return;
-  }
-  downloadText(
-    "recognition_results.html",
-    ScannerCore.buildRecognitionHtml(lastSequence, hits)
-  );
-}
-
-function onDedupeChange() {
-  if (lastScanMode !== "recognition" || !lastRecRaw) return;
-  showResultsHtml(ScannerCore.buildRecognitionHtml(lastSequence, currentRecHits()));
-  updateSaveButtonVisibility();
 }
 
 function clearAll() {
@@ -269,19 +405,20 @@ function clearAll() {
   el("sequence-input").value = "";
   el("results-caption").textContent =
     "Results (run Palindrome scan or Recognition site scan)";
-  el("results-frame").srcdoc = "";
+  el("chip-filter").value = "";
   lastPalHits = [];
   lastRecRaw = null;
   lastSequence = "";
   lastScanMode = "palindrome";
-  updateSaveButtonVisibility();
+  selected.clear();
+  renderResults();
 }
 
 // -----------------------------------------------------------------------
 // Developer self-test (seed for a future developer tab)
 // -----------------------------------------------------------------------
 
-/** Load selftest.js on demand and render its report into the results frame. */
+/** Load selftest.js on demand and render its report into the results pane. */
 function runSelfTest() {
   const render = () => {
     const report = ScannerSelfTest.runAll();
@@ -290,11 +427,11 @@ function runSelfTest() {
     el("results-caption").textContent = report.ok
       ? `Self-test: ${report.passed}/${report.total} passed`
       : `Self-test: ${report.failed} FAILED`;
-    showResultsHtml(
-      "<html><body><pre style=\"font: 13px/1.45 ui-monospace, Menlo, monospace\">" +
-        text.replace(/&/g, "&amp;").replace(/</g, "&lt;") +
-        "</pre></body></html>"
-    );
+    el("viewbar").hidden = true;
+    el("results-view").innerHTML =
+      '<pre style="font: 13px/1.45 ui-monospace, Menlo, monospace; padding: 8px">' +
+      text.replace(/&/g, "&amp;").replace(/</g, "&lt;") +
+      "</pre>";
   };
 
   if (typeof ScannerSelfTest !== "undefined") {
@@ -316,6 +453,12 @@ function init() {
   const md = typeof NEB_SITES_MARKDOWN === "string" ? NEB_SITES_MARKDOWN : "";
   const count = ScannerCore.init(md);
 
+  // One source of truth for grid styling: the core owns it so the in-page
+  // view and the exported document cannot drift apart.
+  const style = document.createElement("style");
+  style.textContent = ScannerCore.RESULT_CSS;
+  document.head.appendChild(style);
+
   const st = el("neb-status");
   if (!count) {
     st.textContent =
@@ -331,7 +474,28 @@ function init() {
   el("btn-clear").addEventListener("click", clearAll);
   el("btn-cancel").addEventListener("click", cancelScan);
   el("btn-save-html").addEventListener("click", saveHtml);
-  el("dedupe-cb").addEventListener("change", onDedupeChange);
+
+  el("btn-compact").addEventListener("click", () => setViewMode("compact"));
+  el("btn-expanded").addEventListener("click", () => setViewMode("expanded"));
+  for (let i = 0; i < 3; i++) {
+    el("btn-d" + i).addEventListener("click", () => setViewDetail(i));
+  }
+  el("chip-filter").addEventListener("input", applyFilter);
+  el("btn-selclear").addEventListener("click", () => {
+    selected.clear();
+    applySelection();
+  });
+
+  const view = el("results-view");
+  view.addEventListener("click", onResultClick);
+  view.addEventListener("mouseover", (e) => onResultHover(e, true));
+  view.addEventListener("mouseout", (e) => onResultHover(e, false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && selected.size) {
+      selected.clear();
+      applySelection();
+    }
+  });
 
   // Warm the worker so the first scan does not pay startup cost.
   ensureWorker();

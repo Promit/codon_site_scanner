@@ -14,10 +14,6 @@
     <div class="toolbar">
       <button type="button" class="primary" id="btn-palindrome">Palindrome scan</button>
       <button type="button" class="primary" id="btn-recognition">Recognition site scan</button>
-      <label>
-        <input type="checkbox" id="dedupe-cb" checked />
-        Combine identical recognition sites
-      </label>
       <button type="button" id="btn-clear">Clear</button>
       <button type="button" id="btn-cancel" hidden>Cancel</button>
       <span id="scan-progress" class="scan-progress" hidden></span>
@@ -39,13 +35,26 @@
         <div class="results-save-wrap" id="results-save-wrap" hidden>
           <button type="button" id="btn-save-html">Save HTML…</button>
         </div>
-        <div id="results-frame-wrap">
-          <iframe
-            id="results-frame"
-            title="Scan results"
-            sandbox="allow-same-origin"
-          ></iframe>
+        <div class="viewbar" id="viewbar" hidden>
+          <span class="viewlab">rows</span>
+          <span class="seg">
+            <button type="button" id="btn-compact" aria-pressed="true">Compact</button>
+            <button type="button" id="btn-expanded" aria-pressed="false">Expanded</button>
+          </span>
+          <span class="viewlab" id="detail-lab">detail</span>
+          <span class="seg" id="detail-seg">
+            <button type="button" id="btn-d0" aria-pressed="false">Names</button>
+            <button type="button" id="btn-d1" aria-pressed="true">Bases</button>
+            <button type="button" id="btn-d2" aria-pressed="false">All routes</button>
+          </span>
+          <input type="search" id="chip-filter" placeholder="Filter enzyme…" />
+          <span class="selbar" id="selbar" hidden
+            ><span id="selcount"></span
+            ><button type="button" id="btn-selclear">Clear</button></span
+          >
+          <span class="viewstat" id="viewstat"></span>
         </div>
+        <div id="results-view" class="scan-results" tabindex="0"></div>
       </section>
     </main>
     <script src="neb_sites_data_embed.js"></script>

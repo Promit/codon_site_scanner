@@ -442,214 +442,322 @@
   }
 
   // ---------------------------------------------------------------------
-  // Rendering helpers
+  // Rendering
   // ---------------------------------------------------------------------
   //
   // The displayed base segments are just the matched substring partitioned at
   // codon boundaries. They do not depend on which codon assignment produced
   // the match, so no witness needs to be recovered or carried.
-
-  /** Partition `six` across 3 codon columns, starting at `frame`. */
-  function splitSixByCodons(six, frame) {
-    const parts = ["", "", ""];
-    for (let k = 0; k < 6; k++) {
-      parts[Math.floor((frame + k) / 3)] += six[k];
-    }
-    return parts;
-  }
-
-  /** Partition `bases` (length L) across W codon columns, starting at `frame`. */
-  function splitSubstrAcrossWCodons(bases, frame, L, W) {
-    const parts = Array(W).fill("");
-    for (let k = 0; k < L; k++) {
-      parts[Math.floor((frame + k) / 3)] += bases[k];
-    }
-    return parts;
-  }
-
-  function segmentAlignment(j, leftJ, rightJ) {
-    if (leftJ === rightJ) return "center";
-    if (j === leftJ) return "right";
-    if (j === rightJ) return "left";
-    return "center";
-  }
+  //
+  // Layout: the protein runs DOWN the page, one row per residue ("compact")
+  // or three rows per residue, one per nucleotide offset ("expanded"). Hits
+  // are anchored at the row holding their FIRST MATCHED BASE, so in expanded
+  // mode vertical position encodes the reading frame. Sites at a row are
+  // chips in a single wrapping cell, which is what keeps the width fixed —
+  // the older layout gave every residue its own column and was ~93% padding.
 
   function escapeHtml(s) {
-    return s
+    return String(s)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
 
-  // ---------------------------------------------------------------------
-  // HTML rendering
-  // ---------------------------------------------------------------------
-
-  function buildPalindromeHtml(seq, hits) {
-    const n = seq.length;
-    const headerCells = [
-      '<td align="center"><span class="AminoAcid">----</span></td>',
-    ];
-    for (const ch of seq) {
-      headerCells.push(
-        `<td align="center"><span class="AminoAcid">${escapeHtml(ch)}</span></td>`
-      );
-    }
-    headerCells.push('<td align="center"><span class="AminoAcid">-</span></td>');
-
-    const bodyRows = [];
-    for (let rowIdx = 0; rowIdx < hits.length; rowIdx++) {
-      const [tripletStart, frame, six] = hits[rowIdx];
-      const [p0, p1, p2] = splitSixByCodons(six, frame);
-      const cells = [
-        `<td align="center"><span class="Count">${rowIdx}</span></td>`,
-      ];
-      for (let col = 0; col < n; col++) {
-        let seg = "",
-          align = "";
-        if (col === tripletStart) {
-          seg = p0;
-          align = "right";
-        } else if (col === tripletStart + 1) {
-          seg = p1;
-          align = "center";
-        } else if (col === tripletStart + 2) {
-          seg = p2;
-          align = "left";
-        }
-        if (!seg) cells.push('<td align="center">-</td>');
-        else
-          cells.push(
-            `<td align="${align}"><span class="Bases">${escapeHtml(seg)}</span></td>`
-          );
+  /** Matched bases with "|" inserted at codon boundaries. */
+  function markedBases(bases, frame) {
+    const parts = [];
+    let cur = "";
+    let prev = Math.floor(frame / 3);
+    for (let k = 0; k < bases.length; k++) {
+      const slot = Math.floor((frame + k) / 3);
+      if (slot !== prev) {
+        parts.push(cur);
+        cur = "";
+        prev = slot;
       }
-      cells.push('<td align="center">-</td>');
-      bodyRows.push(
-        "\t\t\t<tr>\n\t\t\t\t" + cells.join("\n\t\t\t\t") + "\n\t\t\t</tr>"
-      );
+      cur += bases[k];
+    }
+    parts.push(cur);
+    return parts.join("|");
+  }
+
+  /**
+   * Normalise either hit shape to {nt, label, bases}.
+   *   recognition: [aaStart, frame, bases, pattern, enzyme, ctx]
+   *   palindrome:  [tripletStart, frame, six, ctx]
+   * `nt` is the absolute nucleotide index of the first matched base, which is
+   * the view-independent identity a row anchor and a selection are keyed on.
+   */
+  function normalizeHit(row, kind) {
+    const start = row[0];
+    const frame = row[1];
+    const bases = row[2];
+    return {
+      nt: 3 * start + frame,
+      frame: frame,
+      bases: bases,
+      label: kind === "palindrome" ? bases : row[4],
+    };
+  }
+
+  const DETAIL_NAMES = 0;
+  const DETAIL_BASES = 1;
+  const DETAIL_ROUTES = 2;
+
+  function normalizeOpts(opts) {
+    const o = opts || {};
+    const detail = o.detail === undefined ? DETAIL_BASES : o.detail | 0;
+    return {
+      mode: o.mode === "expanded" ? "expanded" : "compact",
+      detail: detail < 0 ? 0 : detail > 2 ? 2 : detail,
+    };
+  }
+
+  /**
+   * Bucket hits into display rows.
+   *
+   * Returns { rows, perCodon, chips, routes }. Each chip carries `h`, the
+   * indices of the raw hits it stands for — chips are a projection that
+   * changes with the view, raw hit indices do not, so selection keyed on `h`
+   * survives every change of mode or detail level.
+   */
+  function groupHits(seq, hits, kind, opts) {
+    const o = normalizeOpts(opts);
+    const perCodon = o.mode === "expanded";
+    const nRows = perCodon ? seq.length * 3 : seq.length;
+    const rows = new Array(nRows);
+    for (let i = 0; i < nRows; i++) rows[i] = [];
+    const index = new Map();
+    let chips = 0;
+    let routes = 0;
+
+    for (let hi = 0; hi < hits.length; hi++) {
+      const h = normalizeHit(hits[hi], kind);
+      const key = perCodon ? h.nt : Math.floor(h.nt / 3);
+      if (key < 0 || key >= nRows) continue;
+      routes++;
+
+      const span = perCodon
+        ? h.bases.length
+        : Math.floor((h.nt + h.bases.length - 1) / 3) - Math.floor(h.nt / 3) + 1;
+
+      if (o.detail === DETAIL_ROUTES) {
+        rows[key].push({
+          label: h.label,
+          bases: markedBases(h.bases, h.frame),
+          fb: (h.nt % 3) + 1,
+          span: span,
+          n: 1,
+          h: [hi],
+        });
+        chips++;
+        continue;
+      }
+
+      const k = key + "\u0000" + h.label;
+      const prev = index.get(k);
+      if (prev) {
+        prev.n++;
+        prev.h.push(hi);
+        continue;
+      }
+      const chip = {
+        label: h.label,
+        bases: markedBases(h.bases, h.frame),
+        fb: (h.nt % 3) + 1,
+        span: span,
+        n: 1,
+        h: [hi],
+      };
+      index.set(k, chip);
+      rows[key].push(chip);
+      chips++;
+    }
+    return { rows: rows, perCodon: perCodon, chips: chips, routes: routes, detail: o.detail };
+  }
+
+  const BAR_MAX_PX = 38;
+
+  /**
+   * The results grid as an HTML fragment. No DOM, no event wiring — app.js
+   * drops this into the page and attaches behaviour, and the export wraps the
+   * same string in a standalone document.
+   */
+  function buildResultGrid(seq, hits, kind, opts) {
+    const g = groupHits(seq, hits, kind, opts);
+    const rows = g.rows;
+    const perCodon = g.perCodon;
+    let widest = 1;
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i].length > widest) widest = rows[i].length;
     }
 
-    const count = bodyRows.length;
-    const headerLine = headerCells.join("\n\t\t\t\t");
-    return `<html>
-\t<head>
-\t\t<title>Palindromes Found</title>
-\t\t<style>
-\t\t\ttd { width: 2em; }
-\t\t\tdiv.Info { font-size: 22px; font-weight: normal; }
-\t\t\tspan.AminoAcid { font-size: 20px; font-weight: bold; }
-\t\t\tspan.Count { font-size: 20px; font-weight: bold; }
-\t\t\tspan.Bases { font-family: Courier New; font-size: 20px; }
-\t\t</style>
-\t</head>
-\t<body>
-\t\t<h1>Palindrome Search Results</h1>
-\t\t<div class="Info">
-<b>Original Sequence:</b> ${escapeHtml(seq)} <br />
-<b>Palindromes Found:</b> ${count} <br />
+    const out = [
+      '<div class="scan-grid ' + (perCodon ? "expanded" : "compact") + '">',
+      '<div class="hd">#</div><div class="hd">aa</div>' +
+        '<div class="hd">n</div><div class="hd">reachable sites</div>',
+    ];
+
+    for (let k = 0; k < rows.length; k++) {
+      const res = perCodon ? Math.floor(k / 3) : k;
+      const f = perCodon ? k % 3 : -1;
+      const hs = rows[k];
+      const cls =
+        "cell" + (res % 2 ? " odd" : "") + (!perCodon || f === 2 ? " edge" : "");
+      const barW = hs.length
+        ? Math.max(2, Math.round((BAR_MAX_PX * hs.length) / widest))
+        : 0;
+
+      out.push(
+        '<div class="' + cls + ' pos" data-k="' + k + '">' +
+          (perCodon ? (f === 0 ? res + 1 : "") : res + 1) +
+          "</div>",
+        '<div class="' + cls + ' aa" data-k="' + k + '">' +
+          escapeHtml(perCodon ? (f === 1 ? seq[res] : "") : seq[res]) +
+          "</div>",
+        '<div class="' + cls + ' barc" data-k="' + k + '">' +
+          (barW
+            ? '<div class="bar" style="width:' + barW + 'px" title="' + hs.length + '"></div>'
+            : "") +
+          "</div>"
+      );
+
+      let cell = '<div class="' + cls + ' sites" data-k="' + k + '">';
+      if (!hs.length) {
+        cell += '<span class="dash">—</span>';
+      } else {
+        for (let i = 0; i < hs.length; i++) {
+          const c = hs[i];
+          const label = escapeHtml(c.label);
+          cell +=
+            '<span class="chip" data-k="' + k + '" data-w="' + c.span +
+            '" data-h="' + c.h.join(",") + '" title="' + label + '">' +
+            '<span class="e">' + label + "</span>" +
+            (c.n > 1 ? '<span class="n">&times;' + c.n + "</span>" : "") +
+            (g.detail > DETAIL_NAMES
+              ? '<span class="b">' + escapeHtml(c.bases) + "</span>"
+              : "") +
+            '<span class="fb">' + c.fb + "</span></span>";
+        }
+      }
+      out.push(cell + "</div>");
+    }
+
+    out.push("</div>");
+    return out.join("\n");
+  }
+
+  /**
+   * Styles for the grid. Shared by the in-page view and the export so there is
+   * one source of truth; app.js injects this into a <style> at startup.
+   */
+  const RESULT_CSS = `
+.scan-results { --sr-ink:#16191d; --sr-muted:#6b7280; --sr-faint:#9aa3af;
+  --sr-rule:#c9ced6; --sr-accent:#2563eb; --sr-accent-soft:#e8efff;
+  --sr-bar:#93b4f5; --sr-chip:#fff; --sr-stripe:#fafbfc; --sr-span:#fff2cc;
+  --sr-badge:#eef1f5; --sr-bg:#fff;
+  --sr-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--sr-ink); background: var(--sr-bg); }
+@media (prefers-color-scheme: dark) {
+  .scan-results { --sr-ink:#e6edf3; --sr-muted:#8b949e; --sr-faint:#6b7480;
+    --sr-rule:#39414c; --sr-accent:#6ea8fe; --sr-accent-soft:#1b2b48;
+    --sr-bar:#2f4f8a; --sr-chip:#1b2229; --sr-stripe:#12171d; --sr-span:#3d3312;
+    --sr-badge:#262d36; --sr-bg:#0e1116; }
+}
+.scan-grid { display:grid; grid-template-columns: 4.6ch 2.6ch 44px 1fr;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.scan-grid > div { padding:0 5px; min-height:20px; display:flex; align-items:center; }
+.scan-grid.compact > div { min-height:24px; }
+.scan-grid .hd { position:sticky; top:0; z-index:2; background:var(--sr-bg);
+  color:var(--sr-muted); font-size:10px; text-transform:uppercase;
+  letter-spacing:.06em; border-bottom:1px solid var(--sr-rule);
+  padding-bottom:4px; align-items:flex-end; }
+.scan-grid .odd { background:var(--sr-stripe); }
+.scan-grid .edge { border-bottom:1px solid var(--sr-rule); }
+.scan-grid .pos { font-family:var(--sr-mono); font-size:10.5px;
+  color:var(--sr-muted); justify-content:flex-end; }
+.scan-grid .aa { font-family:var(--sr-mono); font-weight:700; font-size:13px;
+  justify-content:center; }
+.scan-grid .bar { height:6px; border-radius:3px; background:var(--sr-bar); min-width:2px; }
+.scan-grid .sites { display:flex; flex-wrap:wrap; gap:2px 4px; padding:2px 5px; }
+.scan-grid .dash { color:var(--sr-faint); }
+.scan-grid .lit { background:var(--sr-span) !important; }
+.scan-grid .chip { display:inline-flex; align-items:baseline; gap:4px;
+  border:1px solid var(--sr-rule); border-radius:4px; background:var(--sr-chip);
+  padding:0 5px; max-width:46ch; font-size:11.5px; line-height:1.55; cursor:pointer; }
+.scan-grid .chip:hover { border-color:var(--sr-accent); }
+.scan-grid .chip .e { font-weight:600; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; }
+.scan-grid .chip .b { font-family:var(--sr-mono); font-size:10.5px;
+  color:var(--sr-muted); white-space:nowrap; }
+.scan-grid .chip .n { font-size:9.5px; color:var(--sr-muted);
+  background:var(--sr-badge); border-radius:3px; padding:0 3px;
+  font-variant-numeric:tabular-nums; }
+.scan-grid .chip .fb { font-size:9px; color:var(--sr-faint); font-family:var(--sr-mono); }
+.scan-grid.expanded .chip .fb { display:none; }
+.scan-grid .chip.dim { opacity:.18; }
+.scan-grid .chip.seldim { opacity:.3; }
+.scan-grid .chip.sel { border-color:var(--sr-accent); background:var(--sr-accent-soft);
+  box-shadow:0 0 0 1px var(--sr-accent) inset; opacity:1; }
+.scan-grid .chip.part { border-color:var(--sr-accent); border-style:dashed; opacity:1; }
+`;
+
+  /** Wrap a grid in a standalone document for Save HTML. */
+  function buildDocument(title, heading, seq, hits, kind, opts, extraInfo) {
+    const g = groupHits(seq, hits, kind, opts);
+    const o = normalizeOpts(opts);
+    const grid = buildResultGrid(seq, hits, kind, opts);
+    const info = [
+      "<b>Sequence:</b> " + escapeHtml(seq),
+      "<b>" + extraInfo + ":</b> " + g.chips,
+      "<b>View:</b> " + o.mode + ", detail " + o.detail,
+    ].join(" <br />\n");
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${escapeHtml(title)}</title>
+<style>
+body { margin:0; padding:16px; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1 { font-size:18px; margin:0 0 6px; }
+div.Info { font-size:12.5px; margin-bottom:12px; word-break:break-all; }
+${RESULT_CSS}</style>
+</head>
+<body class="scan-results">
+<h1>${escapeHtml(heading)}</h1>
+<div class="Info">
+${info}
 </div>
-\t\t<table border="1" cellpadding="0" cellspacing="0" bordercolorlight="#666666" bordercolordark="#666666">
-\t\t\t<tr>
-\t\t\t\t${headerLine}
-\t\t\t</tr>
-${bodyRows.join("\n")}
-\t\t</table>
-\t</body>
+${grid}
+</body>
 </html>
 `;
   }
 
-  const RECOGNITION_HEADER_REPEAT_EVERY = 20;
-
-  function buildRecognitionHtml(seq, hits) {
-    const n = seq.length;
-    const headerCells = [
-      '<td align="center"><span class="AminoAcid">----</span></td>',
-    ];
-    for (const ch of seq) {
-      headerCells.push(
-        `<td align="center"><span class="AminoAcid">${escapeHtml(ch)}</span></td>`
-      );
-    }
-    headerCells.push('<td align="center"><span class="AminoAcid">-</span></td>');
-    headerCells.push(
-      '<td class="enzyme-col" align="center"><span class="EnzymeHeader">Enzyme</span></td>'
+  function buildPalindromeHtml(seq, hits, opts) {
+    return buildDocument(
+      "Palindromes Found",
+      "Palindrome Search Results",
+      seq,
+      hits,
+      "palindrome",
+      opts,
+      "Palindromes Found"
     );
+  }
 
-    const bodyRows = [];
-    for (let rowIdx = 0; rowIdx < hits.length; rowIdx++) {
-      const [aaStart, frame, bases, pattern, enzyme] = hits[rowIdx];
-      const L = bases.length;
-      const W = codonWindowSize(pattern.length);
-      const parts = splitSubstrAcrossWCodons(bases, frame, L, W);
-      const nonempty = parts.map((p, j) => (p ? j : -1)).filter((j) => j >= 0);
-      if (nonempty.length === 0) continue;
-      const leftJ = Math.min(...nonempty);
-      const rightJ = Math.max(...nonempty);
-      const cells = [
-        `<td align="center"><span class="Count">${rowIdx}</span></td>`,
-      ];
-      for (let col = 0; col < n; col++) {
-        if (col < aaStart || col > aaStart + W - 1) {
-          cells.push('<td align="center">-</td>');
-          continue;
-        }
-        const j = col - aaStart;
-        const seg = parts[j];
-        if (!seg) cells.push('<td align="center">-</td>');
-        else {
-          const align = segmentAlignment(j, leftJ, rightJ);
-          cells.push(
-            `<td align="${align}"><span class="Bases">${escapeHtml(seg)}</span></td>`
-          );
-        }
-      }
-      cells.push('<td align="center">-</td>');
-      cells.push(
-        `<td class="enzyme-col" align="left"><span class="Enzyme">${escapeHtml(enzyme)}</span></td>`
-      );
-      bodyRows.push(
-        "\t\t\t<tr>\n\t\t\t\t" + cells.join("\n\t\t\t\t") + "\n\t\t\t</tr>"
-      );
-    }
-
-    const count = bodyRows.length;
-    const headerLine = headerCells.join("\n\t\t\t\t");
-    const headerRow = `\t\t\t<tr>\n\t\t\t\t${headerLine}\n\t\t\t</tr>`;
-    const tableRows = [headerRow];
-    for (let i = 0; i < bodyRows.length; i++) {
-      if (i > 0 && i % RECOGNITION_HEADER_REPEAT_EVERY === 0) {
-        tableRows.push(headerRow);
-      }
-      tableRows.push(bodyRows[i]);
-    }
-    return `<html>
-\t<head>
-\t\t<title>Recognition Sites Found</title>
-\t\t<style>
-\t\t\ttd { width: 2em; }
-\t\t\ttd.enzyme-col { width: auto; min-width: max-content; max-width: none; white-space: normal; vertical-align: top; }
-\t\t\tdiv.Info { font-size: 22px; font-weight: normal; }
-\t\t\tspan.AminoAcid { font-size: 20px; font-weight: bold; }
-\t\t\tspan.Count { font-size: 20px; font-weight: bold; }
-\t\t\tspan.Bases { font-family: Courier New; font-size: 20px; }
-\t\t\tspan.EnzymeHeader { font-size: 18px; font-weight: bold; }
-\t\t\tspan.Enzyme { font-size: 16px; font-family: sans-serif; }
-\t\t</style>
-\t</head>
-\t<body>
-\t\t<h1>Recognition Site Search Results</h1>
-\t\t<div class="Info">
-<b>Original Sequence:</b> ${escapeHtml(seq)} <br />
-<b>Sites Found:</b> ${count} <br />
-</div>
-\t\t<table border="1" cellpadding="0" cellspacing="0" bordercolorlight="#666666" bordercolordark="#666666">
-${tableRows.join("\n")}
-\t\t</table>
-\t</body>
-</html>
-`;
+  function buildRecognitionHtml(seq, hits, opts) {
+    return buildDocument(
+      "Recognition Sites Found",
+      "Recognition Site Search Results",
+      seq,
+      hits,
+      "recognition",
+      opts,
+      "Sites Found"
+    );
   }
 
   // ---------------------------------------------------------------------
@@ -701,6 +809,9 @@ ${tableRows.join("\n")}
     scanPalindromes,
     scanRecognitionSites,
     dedupeRecognitionHits,
+    groupHits,
+    buildResultGrid,
+    RESULT_CSS,
     buildPalindromeHtml,
     buildRecognitionHtml,
   };

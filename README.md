@@ -67,18 +67,33 @@ with full IUPAC ambiguity codes, so `CCWGG` matches both `CCAGG` and `CCTGG`.
 Cleavage notation (`/`, `(n/m)`) is stripped — this tool is about recognition,
 not cut position.
 
-Tick **Combine identical recognition sites** to collapse the many codon routes
-to the same enzyme at the same position down to one row each. You usually want
-this on; turn it off to see every distinct base sequence that gets you there.
+Many distinct codon routes reach the same enzyme at the same position, so the
+**detail** control decides how much of that to show: *Names* collapses to one
+chip per enzyme, *Bases* adds one base sequence that gets you there, and
+*All routes* lists every distinct sequence separately. Where routes are
+collapsed, a `×n` badge says how many.
 
 ## Reading the output
 
-Both scans produce a table with the protein sequence across the top and one row
-per hit. The matched bases sit in the columns of the residues they span, split
-at codon boundaries, so you can see exactly which codons you'd need to change
-and where the site sits relative to the reading frame.
+The protein runs **down** the page, one row per residue. Sites reachable at a
+residue appear as chips in that row, with the matched bases split at codon
+boundaries (`g|AATT|C`), so you can see which codons you'd need to change.
 
-**Save HTML…** downloads that same table as a standalone file.
+Two views, via the **rows** control:
+
+- **Compact** — one row per residue. The small digit on a chip is the
+  nucleotide offset within the codon.
+- **Expanded** — three rows per residue, one per nucleotide position, so a
+  site sits on the row where its first base falls and vertical position *is*
+  the reading frame.
+
+Hovering a chip highlights the residues or bases the site spans. Clicking one
+picks it and dims the others in that row, so you can mark a shortlist; picks
+survive switching views, and Escape clears them. The filter box narrows to
+matching enzymes without breaking the sequence spine, which is a quick way to
+see where one enzyme is reachable along the whole protein.
+
+**Save HTML…** downloads the current view as a standalone static file.
 
 ## Important limitations
 

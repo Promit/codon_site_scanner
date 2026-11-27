@@ -154,7 +154,10 @@ the web render path does not do it.
   overlap strings in first-occurrence order of `AA_TO_CODONS`. Change the
   traversal order and the HTML changes even though the hit *set* is identical.
 - **Dedupe is one row per `(start, enzyme)`**, applied after sorting, and must
-  remain a subsequence of the raw list.
+  remain a subsequence of the raw list. `dedupeRecognitionHits` is still the
+  tested primitive; note the *renderer* groups by a different key —
+  `(row anchor, label)`, where the anchor is the first matched base — so the
+  two are deliberately not the same thing.
 
 Both are checked by the harness.
 
@@ -215,9 +218,20 @@ Expect this to stop working eventually; it is a convenience, not a gate.
 ## Current state
 
 - Web core: fast, worker-backed, covered by the harness.
-- Rendering is now the dominant cost for very large result sets (a 2000-residue
-  protein yields ~40k rows and ~0.8s of HTML string building). If that becomes a
-  problem, the fix is incremental or virtualised rendering, not more scan work.
+- Rendering is no longer the bottleneck. The old layout gave every residue its
+  own table column, so a 250-residue protein produced 41 MB of HTML that was
+  93% `-` padding. The current layout runs the protein down the page with one
+  row per residue (or three, one per nucleotide offset) and sites as chips in a
+  wrapping cell; the same case is now ~365 KB, and the 2000-residue benchmark
+  renders in ~16ms against ~800ms before.
+- Results render inline, not into an iframe, because the table is interactive.
+  `ScannerCore.RESULT_CSS` is the single source of grid styling — `app.js`
+  injects it at startup and the export inlines it, so the in-page view and a
+  saved file cannot drift. `styles.css` covers page chrome only.
+- Selection is keyed on **raw hit indices**, carried in each chip's `data-h`.
+  Chips are a projection that changes with mode and detail level; the hit list
+  does not. Anything that needs to survive a view change must key off hit
+  indices, not chip or row positions.
 - A developer tab exposing the self-test in the UI is sketched but not built;
   `?selftest` and `runSelfTest()` are the starting points.
 - `.github/workflows/pages.yml` runs the self-test on every push and PR and
